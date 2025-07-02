@@ -29,7 +29,7 @@ namespace WindowMagic.Common.Models
                 monitorResolutions[id].ScreenWidth != display.ScreenWidth ||
                 monitorResolutions[id].ScreenHeight != display.ScreenHeight)
             {
-                monitorResolutions.Add(id, display);
+                monitorResolutions[id] = display; // Fixed: Use indexer assignment instead of Add()
                 BuildKey();
             }
         }
@@ -37,9 +37,12 @@ namespace WindowMagic.Common.Models
         private void BuildKey()
         {
             List<string> keySegments = new List<string>();
-            foreach (var entry in monitorResolutions.OrderBy(row => row.Value.DeviceName))
+            // Sort by position and resolution instead of device name to handle GPU driver reassignments
+            foreach (var entry in monitorResolutions.OrderBy(row => row.Value.Left).ThenBy(row => row.Value.Top))
             {
-                keySegments.Add(string.Format("[DeviceName:{0} Loc:{1}x{2} Res:{3}x{4}]", entry.Value.DeviceName, entry.Value.Left, entry.Value.Top, entry.Value.ScreenWidth, entry.Value.ScreenHeight));
+                // Use position and resolution only, ignore device name for better stability
+                keySegments.Add(string.Format("[Pos:{0}x{1} Res:{2}x{3}]",
+                    entry.Value.Left, entry.Value.Top, entry.Value.ScreenWidth, entry.Value.ScreenHeight));
             }
             key = string.Join(",", keySegments);
         }

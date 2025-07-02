@@ -25,17 +25,14 @@ namespace WindowMagic.Common.WinApiBridge
                     monitorInfo.StructureSize = Marshal.SizeOf(monitorInfo);
                     bool success = User32.GetMonitorInfo(hMonitor, ref monitorInfo);
                     if (success)
-                    {
+                    { 
                         Display display = new Display();
                         display.ScreenWidth = monitorInfo.Monitor.Width;
                         display.ScreenHeight = monitorInfo.Monitor.Height;
                         display.Left = monitorInfo.Monitor.Left;
                         display.Top = monitorInfo.Monitor.Top;
                         display.Flags = monitorInfo.Flags;
-
-                        //int pos = monitorInfo.DeviceName.LastIndexOf("\\") + 1;
-                        //display.DeviceName = monitorInfo.DeviceName.Substring(pos, monitorInfo.DeviceName.Length - pos);
-                        display.DeviceName = "Display";
+                        display.DeviceName = monitorInfo.DeviceName;
 
                         displays.Add(display);
                     }
