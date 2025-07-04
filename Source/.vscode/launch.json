@@ -1,0 +1,33 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Launch WindowMagic SystrayShell (Debug)",
+            "type": "clr",
+            "request": "launch",
+            "program": "${workspaceFolder}/WindowMagic.SystrayShell/bin/Debug/WindowMagic.exe",
+            "args": [],
+            "cwd": "${workspaceFolder}/WindowMagic.SystrayShell",
+            "stopAtEntry": false,
+            "console": "internalConsole",
+            "preLaunchTask": "build-systray-debug"
+        },
+        {
+            "name": "Launch WindowMagic SystrayShell (Release)",
+            "type": "clr",
+            "request": "launch",
+            "program": "${workspaceFolder}/WindowMagic.SystrayShell/bin/Release/WindowMagic.exe",
+            "args": [],
+            "cwd": "${workspaceFolder}/WindowMagic.SystrayShell",
+            "stopAtEntry": false,
+            "console": "internalConsole",
+            "preLaunchTask": "build-systray-release"
+        },
+        {
+            "name": "Attach to WindowMagic Process",
+            "type": "clr",
+            "request": "attach",
+            "processName": "WindowMagic.exe"
+        }
+    ]
+}

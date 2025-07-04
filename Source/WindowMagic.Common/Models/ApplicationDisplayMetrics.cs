@@ -18,7 +18,7 @@ namespace WindowMagic.Common.Models
         {
             // in release mode, ApplicatioName is "" to reduce runtime
 #if DEBUG
-            return string.Format("{0}-{1}", hWnd.ToString("X8"), applicationName);
+            return string.Format("{0}.{1}", applicationName, hWnd.ToString("X8"));
 #else
             return string.Format("{0}", hWnd.ToString("X8"));
 #endif

@@ -6,3 +6,4 @@ Source/WindowMagic.Setup/Debug/
 Source/WindowMagic.Setup/Release/
 Source/UpgradeLog.htm
 *.user
+Source/**/.idea/

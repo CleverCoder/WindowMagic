@@ -28,7 +28,7 @@ namespace WindowMagic.WpfShell
 
         private void ClearButton_Click(object sender, RoutedEventArgs e)
         {
-            DiagnosticsModel.EventLog.Clear();
+            DiagnosticsModel.LogEntries.Clear();
         }
 
         private void CaptureButton_Click(object sender, RoutedEventArgs e)

@@ -1,6 +1,7 @@
 ﻿using System;
+using System.Collections.Specialized;
 using System.Windows.Controls;
-using WindowMagic.Common;
+using System.Windows;
 using WindowMagic.Common.Diagnostics;
 
 namespace WindowMagic.WpfShell
@@ -10,50 +11,39 @@ namespace WindowMagic.WpfShell
     /// </summary>
     public partial class DiagnosticsView : UserControl
     {
-        private DiagnosticsViewModel DiagnosticsModel
-        {
-            get => this.DataContext as DiagnosticsViewModel;
-        }
+        private DiagnosticsViewModel _viewModel;
 
         public DiagnosticsView()
         {
             InitializeComponent();
             
-            Log.LogEvent += (level, message) =>
-                {
-                    //if (level != LogLevel.Trace)
-                    //{
-
-                    this.Dispatcher.InvokeAsync(() =>
-                    {
-                        var eventLog = DiagnosticsModel.EventLog;
-                        eventLog.Add(string.Format("[{0}]: {1}", level, message));
-                        
-                        if (DiagnosticsModel.EventLog.Count > 500)
-                        {
-                            eventLog.RemoveAt(0);
-                        }
-
-
-                        eventLogList.SelectedIndex = eventLogList.Items.Count - 1;
-                        eventLogList.ScrollIntoView(eventLogList.Items[eventLogList.Items.Count - 1]);
-
-                    });
-                    //}
-            };
+            // Create and set the ViewModel
+            _viewModel = new DiagnosticsViewModel();
+            this.DataContext = _viewModel;
+            
+            // Subscribe to collection changes for auto-scrolling
+            _viewModel.LogEntries.CollectionChanged += LogEntries_CollectionChanged;
         }
 
-        private void ClearButton_Click(object sender, System.Windows.RoutedEventArgs e)
+        private void LogEntries_CollectionChanged(object sender, NotifyCollectionChangedEventArgs e)
         {
-            DiagnosticsModel.EventLog.Clear();
-        }
-
-        private void CaptureButton_Click(object sender, System.Windows.RoutedEventArgs e)
-        {
-            if (DataContext is PersistentWindowProcessor pwp)
+            // Auto-scroll to bottom when new log entries are added
+            if (_viewModel.AutoScroll && e.Action == NotifyCollectionChangedAction.Add)
             {
-                Dispatcher?.Invoke(() => pwp.ForceCaptureLayout());
+                Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (logListBox.Items.Count > 0)
+                    {
+                        logListBox.ScrollIntoView(logListBox.Items[logListBox.Items.Count - 1]);
+                    }
+                }));
             }
+        }
+
+        // Clean up when the control is unloaded
+        private void UserControl_Unloaded(object sender, RoutedEventArgs e)
+        {
+            _viewModel?.Dispose();
         }
     }
 }

@@ -14,62 +14,59 @@ namespace WindowMagic.Common
 {
     public class PersistentWindowProcessor : IDisposable
     {
-        // Increased delays for modern systems with fast GPUs and multiple high-refresh monitors
-        private const int DelayedCaptureTime = 5000;
+        #region Constants
+        private const int DelayedCaptureTimeMs = 3000;
+        private const int DisplayChangeStabilizationMs = 15000;
+        private const int ResumeSequenceDelayMs = 12000;
+        private const int MinDisplayChangeWaitMs = 15000;
+        private const int IgnoreCaptureLogThrottleMs = 1000;
+        private const int WindowMoveLogThrottleMs = 500;
+        #endregion
 
-        // read and update this from a config file eventually
-        private readonly Dictionary<string, SortedDictionary<string, ApplicationDisplayMetrics>> monitorApplications = null;
+        #region Fields
+        private readonly Dictionary<string, SortedDictionary<string, ApplicationDisplayMetrics>> monitorApplications;
 
         private readonly object displayChangeLock = new object();
 
+        // Event handlers
         private EventHandler displaySettingsChangingHandler;
         private EventHandler displaySettingsChangedHandler;
         private PowerModeChangedEventHandler powerModeChangedHandler;
         private SessionSwitchEventHandler sessionSwitchEventHandler;
 
-        readonly List<IntPtr> winEventHookHandles = new List<IntPtr>();
+        // Window event hooks
+        private readonly List<IntPtr> winEventHookHandles = new List<IntPtr>();
         private readonly User32.WinEventDelegate winEventsCaptureDelegate;
-        // private User32.WinEventDelegate winEventDebugDelegate;
 
+        // State tracking
         private bool isSessionLocked = false;
         private bool isRestoring = false;
-
-        // Force ignoring capture requests. Typically done between first point where restore needed and when restore completes.
         private bool ignoreCaptureRequests = false;
+        private bool isDisplayChanging = false;
+        private DateTime lastDisplayChange = DateTime.MinValue;
 
-        // Throttling for "Can't restart delayed capture" log messages during restoration
+        // Throttling for log messages
         private DateTime lastIgnoreCaptureLogTime = DateTime.MinValue;
         private int ignoreCaptureLogCount = 0;
-        private const int IgnoreCaptureLogThrottleMs = 1000; // Only log once per second
 
-        // Debouncing for debug window movement logging
+        // Window movement tracking (unused - consider removing)
         private readonly Dictionary<IntPtr, DateTime> lastWindowMoveLogTime = new Dictionary<IntPtr, DateTime>();
         private readonly Dictionary<IntPtr, RECT> lastWindowMovePosition = new Dictionary<IntPtr, RECT>();
-        private const int WindowMoveLogThrottleMs = 500; // Only log window moves every 500ms per window
 
-        // Sets to true if a capture request occurs while we're currently capturing
-        // private bool pendingCaptureRequest = false; // Unused - commented out
-
-        // private Timer ignoreCaptureTimer; // Unused - commented out
+        // Timers
         private Timer delayedCaptureTimer;
+        #endregion
 
         public PersistentWindowProcessor()
         {
             monitorApplications = new Dictionary<string, SortedDictionary<string, ApplicationDisplayMetrics>>();
-            this.CreateEventHandlers();
-            this.winEventsCaptureDelegate = WinEventProc;
-            // this.winEventDebugDelegate = WinEventProcDebug;
+            CreateEventHandlers();
+            winEventsCaptureDelegate = WinEventProc;
 
-            //this.ignoreCaptureTimer = new Timer(state =>
-            //{
-            //    Log.Trace("ignoreCaptureTimer done. Re-enabling capture requests.");
-            //    this.ignoreCaptureRequests = false;
-            //});
-
-            this.delayedCaptureTimer = new Timer(state =>
+            delayedCaptureTimer = new Timer(state =>
             {
                 Log.Trace("Delayed capture timer triggered");
-                this.BeginCaptureApplicationsOnCurrentDisplays();
+                BeginCaptureApplicationsOnCurrentDisplays();
             });
         }
 
@@ -81,24 +78,33 @@ namespace WindowMagic.Common
          */
         private void CreateEventHandlers()
         {
-            this.displaySettingsChangingHandler = (s, e) =>
+            displaySettingsChangingHandler = (s, e) =>
             {
                 Log.Trace("Display settings changing handler invoked");
-                this.ignoreCaptureRequests = true;
-                CancelDelayedCapture(); // Throw away any pending captures
+                isDisplayChanging = true;
+                lastDisplayChange = DateTime.Now;
+                ignoreCaptureRequests = true;
+                CancelDelayedCapture();
             };
 
-            this.displaySettingsChangedHandler = (s, e) =>
+            displaySettingsChangedHandler = (s, e) =>
             {
                 Log.Trace("Display settings changed");
+                lastDisplayChange = DateTime.Now;
                 StateDetector.WaitForWindowStabilization(() =>
                 {
-                    // CancelDelayedCapture(); // Throw away any pending captures
                     BeginRestoreApplicationsOnCurrentDisplays();
+                    
+                    // Reset display changing flag after stabilization period
+                    var resetTimer = new Timer(state =>
+                    {
+                        Log.Trace("Display change sequence considered complete, re-enabling normal capture timing");
+                        isDisplayChanging = false;
+                    }, null, DisplayChangeStabilizationMs, Timeout.Infinite);
                 });
             };
 
-            this.powerModeChangedHandler = (s, e) =>
+            powerModeChangedHandler = (s, e) =>
             {
                 switch (e.Mode)
                 {
@@ -108,28 +114,36 @@ namespace WindowMagic.Common
 
                     case PowerModes.Resume:
                         Log.Info("System Resuming");
-                        this.ignoreCaptureRequests = true;
-                        CancelDelayedCapture(); // Throw away any pending captures
+                        isDisplayChanging = true;
+                        lastDisplayChange = DateTime.Now;
+                        ignoreCaptureRequests = true;
+                        CancelDelayedCapture();
                         BeginRestoreApplicationsOnCurrentDisplays();
+                        
+                        var resetTimer = new Timer(state =>
+                        {
+                            Log.Trace("Resume sequence considered complete, re-enabling normal capture timing");
+                            isDisplayChanging = false;
+                        }, null, ResumeSequenceDelayMs, Timeout.Infinite);
                         break;
 
                     default:
-                        Log.Trace("Unhandled power mode change: {0}", nameof(e.Mode));
+                        Log.Trace("Unhandled power mode change: {0}", e.Mode);
                         break;
                 }
             };
 
-            this.sessionSwitchEventHandler = (sender, args) =>
+            sessionSwitchEventHandler = (sender, args) =>
             {
                 if (args.Reason == SessionSwitchReason.SessionLock)
                 {
                     Log.Trace("Session locked");
-                    this.isSessionLocked = true;
+                    isSessionLocked = true;
                 } 
                 else if (args.Reason == SessionSwitchReason.SessionUnlock)
                 {
                     Log.Trace("Session unlocked");
-                    this.isSessionLocked = false;
+                    isSessionLocked = false;
                 }
             };
         }
@@ -139,154 +153,130 @@ namespace WindowMagic.Common
             CaptureApplicationsOnCurrentDisplays(initialCapture: true);
 
             Log.Info("Attaching event handlers");
-            SystemEvents.DisplaySettingsChanging += this.displaySettingsChangingHandler;
-            SystemEvents.DisplaySettingsChanged += this.displaySettingsChangedHandler;
-            SystemEvents.PowerModeChanged += this.powerModeChangedHandler;
-            SystemEvents.SessionSwitch += this.sessionSwitchEventHandler;
+            SystemEvents.DisplaySettingsChanging += displaySettingsChangingHandler;
+            SystemEvents.DisplaySettingsChanged += displaySettingsChangedHandler;
+            SystemEvents.PowerModeChanged += powerModeChangedHandler;
+            SystemEvents.SessionSwitch += sessionSwitchEventHandler;
 
+            // Attach essential window event hooks for performance
+            AttachWindowEventHooks();
+        }
+
+        private void AttachWindowEventHooks()
+        {
             // Movement or resizing of a window has finished
             winEventHookHandles.Add(User32.SetWinEventHook(
                 (uint)User32Events.EVENT_SYSTEM_MOVESIZEEND,
                 (uint)User32Events.EVENT_SYSTEM_MOVESIZEEND,
                 IntPtr.Zero,
-                this.winEventsCaptureDelegate,
-                0,
-                0,
+                winEventsCaptureDelegate,
+                0, 0,
                 (uint)User32Events.WINEVENT_OUTOFCONTEXT));
 
-            // This seems to cover most moves involving snaps and minimize / restore
+            // Window focus changes (covers most snaps and minimize/restore)
             winEventHookHandles.Add(User32.SetWinEventHook(
                 (uint)User32Events.EVENT_SYSTEM_FOREGROUND,
                 (uint)User32Events.EVENT_SYSTEM_FOREGROUND,
                 IntPtr.Zero,
-                this.winEventsCaptureDelegate,
-                0,
-                0,
+                winEventsCaptureDelegate,
+                0, 0,
                 (uint)User32Events.WINEVENT_OUTOFCONTEXT));
 
-            // Any movements around clicking / dragging (in case it's missed by the other events)
-            winEventHookHandles.Add(User32.SetWinEventHook(
-                (uint)User32Events.EVENT_SYSTEM_CAPTUREEND,
-                (uint)User32Events.EVENT_SYSTEM_CAPTUREEND,
-                IntPtr.Zero,
-                this.winEventsCaptureDelegate,
-                0,
-                0,
-                (uint)User32Events.WINEVENT_OUTOFCONTEXT));
-
-            // Add more comprehensive window event monitoring for modern Windows
             // Window minimization/maximization events
             winEventHookHandles.Add(User32.SetWinEventHook(
                 (uint)User32Events.EVENT_SYSTEM_MINIMIZESTART,
                 (uint)User32Events.EVENT_SYSTEM_MINIMIZEEND,
                 IntPtr.Zero,
-                this.winEventsCaptureDelegate,
-                0,
-                0,
+                winEventsCaptureDelegate,
+                0, 0,
                 (uint)User32Events.WINEVENT_OUTOFCONTEXT));
-
-            // Object location changes (covers snap operations)
-            winEventHookHandles.Add(User32.SetWinEventHook(
-                (uint)User32Events.EVENT_OBJECT_LOCATIONCHANGE,
-                (uint)User32Events.EVENT_OBJECT_LOCATIONCHANGE,
-                IntPtr.Zero,
-                this.winEventsCaptureDelegate,
-                0,
-                0,
-                (uint)User32Events.WINEVENT_OUTOFCONTEXT));
-
-            // Window show/hide state changes
-            winEventHookHandles.Add(User32.SetWinEventHook(
-                (uint)User32Events.EVENT_OBJECT_SHOW,
-                (uint)User32Events.EVENT_OBJECT_HIDE,
-                IntPtr.Zero,
-                this.winEventsCaptureDelegate,
-                0,
-                0,
-                (uint)User32Events.WINEVENT_OUTOFCONTEXT));
-
-
-            //this.winEventsHookCaptureEnd = User32.SetWinEventHook(
-            //    (uint)User32Events.EVENT_MIN,
-            //    (uint)User32Events.EVENT_MAX,
-            //    IntPtr.Zero,
-            //    this.winEventDebugDelegate,
-            //    0,
-            //    0,
-            //    (uint)User32Events.WINEVENT_OUTOFCONTEXT);
         }
 
         private bool IsCaptureAllowed()
         {
-            return !(this.isSessionLocked || this.ignoreCaptureRequests || this.isRestoring);
-        }
-
-        /**
-         * For manual invocation
-         */
-        public void ForceCaptureLayout()
-        {
-            lock (this.displayChangeLock)
+            // Don't capture during session lock, restoration, or when explicitly ignoring
+            if (isSessionLocked || ignoreCaptureRequests || isRestoring)
+                return false;
+                
+            // During display changes, be extra cautious about capturing too soon
+            if (isDisplayChanging)
             {
-                monitorApplications.Clear();
+                var timeSinceDisplayChange = DateTime.Now - lastDisplayChange;
+                
+                if (timeSinceDisplayChange.TotalMilliseconds < MinDisplayChangeWaitMs)
+                {
+                    Log.Trace("Delaying capture - only {0}ms since display change (need {1}ms)", 
+                        (int)timeSinceDisplayChange.TotalMilliseconds, MinDisplayChangeWaitMs);
+                    return false;
+                }
             }
             
-            BeginCaptureApplicationsOnCurrentDisplays();
+            return true;
+        }
+
+        /// <summary>
+        /// Manually captures the current window layout for the active display configuration.
+        /// This forces capture of all windows regardless of whether they've changed.
+        /// </summary>
+        public void ForceCaptureLayout()
+        {
+            Log.Info("=== MANUAL CAPTURE REQUESTED ===");
+            
+            LogCurrentState();
+            
+            lock (displayChangeLock)
+            {
+                // Force immediate capture of all windows without waiting for stabilization
+                CaptureApplicationsOnCurrentDisplays(initialCapture: false, forceCapture: true);
+            }
+            
+            Log.Info("=== MANUAL CAPTURE COMPLETED ===");
+            LogSavedLayouts();
+        }
+        
+        /// <summary>
+        /// Logs current display and window state for debugging purposes.
+        /// </summary>
+        public void LogCurrentState()
+        {
+            try
+            {
+                DiagnosticHelper.LogDisplayConfiguration();
+                DiagnosticHelper.LogCurrentWindows();
+                
+                Log.Info("=== Saved Layouts Summary ===");
+                Log.Info("Total saved display configurations: {0}", monitorApplications.Count);
+                foreach (var config in monitorApplications)
+                {
+                    Log.Info("Config '{0}': {1} windows", config.Key, config.Value.Count);
+                }
+                Log.Info("============================");
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Error logging current state: {0}", ex.ToString());
+            }
+        }
+        
+        /// <summary>
+        /// Logs saved window layouts for debugging purposes.
+        /// </summary>
+        public void LogSavedLayouts()
+        {
+            DiagnosticHelper.LogSavedLayouts(monitorApplications);
         }
 
         private void WinEventProc(IntPtr hWinEventHook, uint eventType, IntPtr hwnd, int idObject, int idChild, uint dwEventThread, uint dwmsEventTime)
         {
-            // Log window events for debugging (only for relevant event types) with debouncing
-#if DEBUG
-            if (hwnd != IntPtr.Zero && 
-                (eventType == (uint)User32Events.EVENT_SYSTEM_MOVESIZEEND ||
-                 eventType == (uint)User32Events.EVENT_OBJECT_LOCATIONCHANGE))
+            // Light debug logging for move completion events only
+            if (Log.IsTraceEnabled && hwnd != IntPtr.Zero && eventType == (uint)User32Events.EVENT_SYSTEM_MOVESIZEEND)
             {
                 try
                 {
                     var window = new SystemWindow(hwnd);
-                    if (window.Visible && !string.IsNullOrEmpty(window.Title))
+                    if (window.Visible && !string.IsNullOrEmpty(window.Title) && window.Title.Length < 100)
                     {
-                        var rect = new RECT();
-                        if (User32.GetWindowRect(hwnd, ref rect))
-                        {
-                            var now = DateTime.Now;
-                            bool shouldLog = false;
-                            
-                            // Check if we should log this window movement (debouncing logic)
-                            if (lastWindowMoveLogTime.ContainsKey(hwnd))
-                            {
-                                var timeSinceLastLog = now - lastWindowMoveLogTime[hwnd];
-                                var lastPosition = lastWindowMovePosition[hwnd];
-                                
-                                // Log if enough time has passed OR if the position has significantly changed
-                                if (timeSinceLastLog.TotalMilliseconds >= WindowMoveLogThrottleMs ||
-                                    Math.Abs(rect.Left - lastPosition.Left) > 5 ||
-                                    Math.Abs(rect.Top - lastPosition.Top) > 5 ||
-                                    Math.Abs(rect.Width - lastPosition.Width) > 5 ||
-                                    Math.Abs(rect.Height - lastPosition.Height) > 5)
-                                {
-                                    shouldLog = true;
-                                }
-                            }
-                            else
-                            {
-                                // First time seeing this window, always log
-                                shouldLog = true;
-                            }
-                            
-                            if (shouldLog)
-                            {
-                                Log.Trace("Window moved: {0} ({1}) to [{2},{3}]-[{4}x{5}] via event {6:X}", 
-                                    window.Process.ProcessName, 
-                                    window.Title.Length > 50 ? window.Title.Substring(0, 50) + "..." : window.Title,
-                                    rect.Left, rect.Top, rect.Width, rect.Height, eventType);
-                                
-                                // Update debouncing records
-                                lastWindowMoveLogTime[hwnd] = now;
-                                lastWindowMovePosition[hwnd] = rect;
-                            }
-                        }
+                        Log.Trace("Window move completed: {0}", window.Process.ProcessName);
                     }
                 }
                 catch
@@ -294,18 +284,12 @@ namespace WindowMagic.Common
                     // Ignore errors during debug logging
                 }
             }
-#endif
 
-            // Don't trigger capture requests during restoration - the system is actively moving windows
-            if (this.isRestoring)
+            // Don't trigger capture requests during restoration
+            if (!isRestoring)
             {
-#if DEBUG
-                Log.Trace("Ignoring window event during restoration (event: {0:X}, window: {1:X})", eventType, hwnd.ToInt32());
-#endif
-                return;
+                RestartDelayedCapture();
             }
-
-            RestartDelayedCapture();
         }
 
         //private void WinEventProcDebug(IntPtr hWinEventHook, uint eventType, IntPtr hwnd, int idObject, int idChild,
@@ -337,9 +321,9 @@ namespace WindowMagic.Common
          */
         private void RestartDelayedCapture()
         {
-            if (this.ignoreCaptureRequests)
+            if (ignoreCaptureRequests)
             {
-                // Throttle the "Can't restart delayed capture" log messages to prevent tight loops
+                // Throttle log messages to prevent tight loops
                 var now = DateTime.Now;
                 var timeSinceLastLog = now - lastIgnoreCaptureLogTime;
                 
@@ -367,8 +351,7 @@ namespace WindowMagic.Common
             ignoreCaptureLogCount = 0;
             lastIgnoreCaptureLogTime = DateTime.MinValue;
 
-            // Log.Trace("Delayed capture timer restarted");
-            this.delayedCaptureTimer.Change(DelayedCaptureTime, Timeout.Infinite);
+            delayedCaptureTimer.Change(DelayedCaptureTimeMs, Timeout.Infinite);
         }
 
         /**
@@ -379,12 +362,12 @@ namespace WindowMagic.Common
         private void CancelDelayedCapture()
         {
             Log.Trace("Cancelling delayed capture if pending");
-            this.delayedCaptureTimer.Change(Timeout.Infinite, Timeout.Infinite);
+            delayedCaptureTimer.Change(Timeout.Infinite, Timeout.Infinite);
         }
 
         private void BeginCaptureApplicationsOnCurrentDisplays()
         {
-            if (!this.IsCaptureAllowed())
+            if (!IsCaptureAllowed())
             {
                 Log.Trace("Ignoring capture request... IsCaptureAllowed() returned false");
                 return;
@@ -395,13 +378,6 @@ namespace WindowMagic.Common
                 StateDetector.WaitForWindowStabilization(() =>
                 {
                     CaptureApplicationsOnCurrentDisplays();
-
-                    //if (this.pendingCaptureRequest)
-                    //{
-                    //    // If we had more changes during capture, this should be set to true, so we perform a follow-up capture.
-                    //    this.pendingCaptureRequest = false;
-                    //    this.BeginCaptureApplicationsOnCurrentDisplays();
-                    //}
                 });
             })
             {
@@ -409,10 +385,9 @@ namespace WindowMagic.Common
                 Name = "PersistentWindowProcessor.BeginCaptureApplicationsOnCurrentDisplays()"
             };
             thread.Start();
-
         }
 
-        private void CaptureApplicationsOnCurrentDisplays(string displayKey = null, bool initialCapture = false)
+        private void CaptureApplicationsOnCurrentDisplays(string displayKey = null, bool initialCapture = false, bool forceCapture = false)
         {            
             lock(displayChangeLock)
             {
@@ -433,10 +408,18 @@ namespace WindowMagic.Common
                 foreach (var window in appWindows)
                 {
                     ApplicationDisplayMetrics curDisplayMetrics = null;
-                    if (HasWindowChanged(displayKey, window, out curDisplayMetrics))
+                    bool shouldCapture = HasWindowChanged(displayKey, window, out curDisplayMetrics, forceCapture);
+                    
+                    if (forceCapture || shouldCapture)
                     {
+                        // Always update the stored metrics when force capturing or when changes detected
+                        if (curDisplayMetrics != null)
+                        {
+                            monitorApplications[displayKey][curDisplayMetrics.Key] = curDisplayMetrics;
+                        }
+                        
                         updateApps.Add(curDisplayMetrics);
-                        string log = string.Format("Captured {0,-8} at ({1}, {2}) of size {3} x {4} V:{5} {6} ",
+                        string log = string.Format("Captured {0} at ({1}, {2}) of size {3} x {4} V:{5} - {6}",
                             curDisplayMetrics,
                             curDisplayMetrics.ScreenPosition.Left,
                             curDisplayMetrics.ScreenPosition.Top,
@@ -445,7 +428,7 @@ namespace WindowMagic.Common
                             window.Visible,
                             window.Title
                             );
-                        string log2 = string.Format("\n    WindowPlacement.NormalPosition at ({0}, {1}) of size {2} x {3}",
+                        string log2 = string.Format(" | WindowPlacement.NormalPosition at ({0}, {1}) of size {2} x {3}",
                             curDisplayMetrics.WindowPlacement.NormalPosition.Left,
                             curDisplayMetrics.WindowPlacement.NormalPosition.Top,
                             curDisplayMetrics.WindowPlacement.NormalPosition.Width,
@@ -455,37 +438,28 @@ namespace WindowMagic.Common
                     }
                 }
 
-                Log.Trace("{0}Capturing windows for display setting {1}", initialCapture ? "Initial " : "", displayKey);
+                Log.Trace("{0}{1}Capturing windows for display setting {2}", 
+                    initialCapture ? "Initial " : "", 
+                    forceCapture ? "Force " : "",
+                    displayKey);
 
-                List<string> commitUpdateLog = new List<string>();
-                //for (int i = 0; i < maxUpdateCnt; i++)
-                for (int i = 0; i < updateApps.Count; i++)
+                if (updateApps.Count > 0)
                 {
-                    ApplicationDisplayMetrics curDisplayMetrics = updateApps[i];
-                    commitUpdateLog.Add(updateLogs[i]);
-                    if (!monitorApplications[displayKey].ContainsKey(curDisplayMetrics.Key))
+                    // Log captured windows in a clean format
+                    foreach (string logEntry in updateLogs)
                     {
-                        monitorApplications[displayKey].Add(curDisplayMetrics.Key, curDisplayMetrics);
+                        Log.Trace(logEntry);
                     }
-                    else
-                    {
-                        /*
-                        // partially update Normal position part of WindowPlacement
-                        WindowPlacement wp = monitorApplications[displayKey][curDisplayMetrics.Key].WindowPlacement;
-                        wp.NormalPosition = curDisplayMetrics.WindowPlacement.NormalPosition;
-                        monitorApplications[displayKey][curDisplayMetrics.Key].WindowPlacement = wp;
-                        */
-                        monitorApplications[displayKey][curDisplayMetrics.Key].WindowPlacement = curDisplayMetrics.WindowPlacement;
-                        monitorApplications[displayKey][curDisplayMetrics.Key].ScreenPosition = curDisplayMetrics.ScreenPosition;
-                    }
+                    Log.Trace("{0} windows captured", updateApps.Count);
                 }
-
-                //commitUpdateLog.Sort();
-                Log.Trace("{0}{1}{2} windows captured", string.Join(Environment.NewLine, commitUpdateLog), Environment.NewLine, commitUpdateLog.Count);
+                else
+                {
+                    Log.Trace("No window changes detected");
+                }
             }
         }
 
-        private bool HasWindowChanged(string displayKey, SystemWindow window, out ApplicationDisplayMetrics curDisplayMetrics)
+        private bool HasWindowChanged(string displayKey, SystemWindow window, out ApplicationDisplayMetrics curDisplayMetrics, bool forceUpdate = false)
         {
             var windowPlacement = new WindowPlacement();
             User32.GetWindowPlacement(window.HWnd, ref windowPlacement);
@@ -514,12 +488,12 @@ namespace WindowMagic.Common
                 ScreenPosition = screenPosition
             };
 
-            bool needUpdate = false;
-            if (!monitorApplications[displayKey].ContainsKey(curDisplayMetrics.Key))
+            bool needUpdate = forceUpdate;
+            if (!needUpdate && !monitorApplications[displayKey].ContainsKey(curDisplayMetrics.Key))
             {
                 needUpdate = true;
             }
-            else
+            else if (!needUpdate)
             {
                 ApplicationDisplayMetrics prevDisplayMetrics = monitorApplications[displayKey][curDisplayMetrics.Key];
                 if (prevDisplayMetrics.ProcessId != curDisplayMetrics.ProcessId)
@@ -564,22 +538,21 @@ namespace WindowMagic.Common
 
         private void BeginRestoreApplicationsOnCurrentDisplays()
         {
-            if (this.isRestoring) 
+            if (isRestoring) 
             {
                 Log.Trace("Restoration already in progress, skipping duplicate request");
                 return;
             }
             
-            this.isRestoring = true;
+            isRestoring = true;
             Log.Trace("Starting restoration process, setting ignoreCaptureRequests=true");
-            this.ignoreCaptureRequests = true;
+            ignoreCaptureRequests = true;
 
             var thread = new Thread(() => 
             {
                 try
                 {
                     Log.Trace("Restoration thread started, beginning restoration directly (no additional stabilization)");
-                    // Don't call StateDetector.WaitForWindowStabilization again - we're already stable!
                     RestoreApplicationsOnCurrentDisplays();
                     Log.Trace("Restoration completed successfully");
                 }
@@ -589,20 +562,35 @@ namespace WindowMagic.Common
                 }
                 finally
                 {
-                    // Always ensure we reset these flags, even if restoration fails
-                    Log.Trace("Restoration cleanup: resetting flags");
-                    this.isRestoring = false;
-                    this.ignoreCaptureRequests = false;
-                    Log.Info("Restoration process completed, capture requests re-enabled");
-                    
-                    // Schedule a capture after restoration to learn the new layout
-                    RestartDelayedCapture();
+                    ResetRestorationState();
                 }
-
-            });
-            thread.IsBackground = true;
-            thread.Name = "PersistentWindowProcessor.RestoreApplicationsOnCurrentDisplays()";
+            })
+            {
+                IsBackground = true,
+                Name = "PersistentWindowProcessor.RestoreApplicationsOnCurrentDisplays()"
+            };
             thread.Start();
+        }
+
+        private void ResetRestorationState()
+        {
+            Log.Trace("Restoration cleanup: resetting flags");
+            isRestoring = false;
+            ignoreCaptureRequests = false;
+            Log.Info("Restoration process completed, capture requests re-enabled");
+            
+            // Only schedule immediate capture if we're not in the middle of display changes
+            if (!isDisplayChanging)
+            {
+                Log.Trace("Scheduling normal post-restoration capture");
+                RestartDelayedCapture();
+            }
+            else
+            {
+                Log.Trace("Skipping post-restoration capture - display change in progress");
+                var timeSinceDisplayChange = DateTime.Now - lastDisplayChange;
+                Log.Trace("Time since last display change: {0}ms", timeSinceDisplayChange.TotalMilliseconds);
+            }
         }
 
         private void RestoreApplicationsOnCurrentDisplays(string displayKey = null)
@@ -637,8 +625,21 @@ namespace WindowMagic.Common
                 }
 
                 Log.Info("Restoring applications for {0}", matchingDisplayKey);
+                Log.Debug("Available saved windows: {0}", monitorApplications[matchingDisplayKey].Count);
+                foreach (var savedWindow in monitorApplications[matchingDisplayKey].Take(5))
+                {
+                    Log.Debug("  Saved window key: {0}", savedWindow.Key);
+                }
+                
+                int successCount = 0;
+                int failureCount = 0;
+                int accessDeniedCount = 0;
+                int currentWindowCount = 0;
+                int matchedWindowCount = 0;
+
                 foreach (var window in WindowHelper.CaptureWindowsOfInterest())
                 {
+                    currentWindowCount++;
                     var procName = window.Process.ProcessName;
                     if (procName.Contains("CodeSetup")) // SFA: What's this about??? seems almost too specific!
                     {
@@ -647,79 +648,147 @@ namespace WindowMagic.Common
                     }
 
                     var applicationKey = ApplicationDisplayMetrics.GetKey(window.HWnd, window.Process.ProcessName);
+                    Log.Debug("Checking current window key: {0} (Process: {1})", applicationKey, procName);
 
                     if (monitorApplications[matchingDisplayKey].ContainsKey(applicationKey))
                     {
+                        matchedWindowCount++;
+                        Log.Debug("Found matching saved window for: {0}", applicationKey);
                         var prevDisplayMetrics = monitorApplications[matchingDisplayKey][applicationKey];
                         var windowPlacement = prevDisplayMetrics.WindowPlacement;
 
                         ApplicationDisplayMetrics curDisplayMetrics = null;
-                        if (!HasWindowChanged(matchingDisplayKey, window, out curDisplayMetrics))
-                        {
-                            continue;
-                        }
+                        // For restoration, we always want to attempt to restore the window to its saved position
+                        // Don't skip based on HasWindowChanged - that's for capture logic, not restoration
+                        HasWindowChanged(matchingDisplayKey, window, out curDisplayMetrics, false); // Get current metrics for comparison
+                        
+                        Log.Debug("Attempting to restore window: {0} from saved position [{1},{2}] to current [{3},{4}]",
+                            applicationKey,
+                            prevDisplayMetrics.WindowPlacement.NormalPosition.Left,
+                            prevDisplayMetrics.WindowPlacement.NormalPosition.Top,
+                            curDisplayMetrics?.WindowPlacement.NormalPosition.Left ?? 0,
+                            curDisplayMetrics?.WindowPlacement.NormalPosition.Top ?? 0);
 
-                        // SetWindowPlacement will "place" the window on the correct screen based on its normal position.
-                        // If the state isn't "normal/restored" the window will appear not to actually move. To solve this
-                        // either a quick switch from 'restore' to whatever the target state is, or using another API
-                        // to position the window.
-                        bool success;
-                        if (windowPlacement.ShowCmd != ShowWindowCommands.Normal)
+                        bool windowRestored = false;
+                        try
                         {
-                            var prevCmd = windowPlacement.ShowCmd;
-                            windowPlacement.ShowCmd = ShowWindowCommands.Normal;
-                            success = CheckWin32Error(User32.SetWindowPlacement(window.HWnd, ref windowPlacement));
-                            windowPlacement.ShowCmd = prevCmd;
+                            // SetWindowPlacement will "place" the window on the correct screen based on its normal position.
+                            // If the state isn't "normal/restored" the window will appear not to actually move. To solve this
+                            // either a quick switch from 'restore' to whatever the target state is, or using another API
+                            // to position the window.
+                            bool success;
+                            if (windowPlacement.ShowCmd != ShowWindowCommands.Normal)
+                            {
+                                var prevCmd = windowPlacement.ShowCmd;
+                                windowPlacement.ShowCmd = ShowWindowCommands.Normal;
+                                success = CheckWin32ErrorWithContext(User32.SetWindowPlacement(window.HWnd, ref windowPlacement), 
+                                    window.Process.ProcessName, "SetWindowPlacement (toggle to normal)", ref accessDeniedCount);
+                                windowPlacement.ShowCmd = prevCmd;
 
-                            Log.Trace("Toggling to normal window state for: ({0} [{1}x{2}]-[{3}x{4}]) - {5}",
+                                Log.Trace("Toggling to normal window state for: ({0} [{1}x{2}]-[{3}x{4}]) - {5}",
+                                    window.Process.ProcessName,
+                                    windowPlacement.NormalPosition.Left,
+                                    windowPlacement.NormalPosition.Top,
+                                    windowPlacement.NormalPosition.Width,
+                                    windowPlacement.NormalPosition.Height,
+                                    success);
+                            }
+
+                            // Set final window placement data - sets "normal" position for all windows (used for de-snapping and screen ID'ing)
+                            success = CheckWin32ErrorWithContext(User32.SetWindowPlacement(window.HWnd, ref windowPlacement),
+                                window.Process.ProcessName, "SetWindowPlacement", ref accessDeniedCount);
+
+                            Log.Trace("SetWindowPlacement({0} [{1}x{2}]-[{3}x{4}]) - {5}",
                                 window.Process.ProcessName,
                                 windowPlacement.NormalPosition.Left,
                                 windowPlacement.NormalPosition.Top,
                                 windowPlacement.NormalPosition.Width,
                                 windowPlacement.NormalPosition.Height,
                                 success);
+                            
+                            // For any windows not maximized or minimized, use async positioning for better performance
+                            // (Remember: NormalPosition is used when the user wants to *restore* from the snapped position when dragging)
+                            if (windowPlacement.ShowCmd != ShowWindowCommands.ShowMinimized &&
+                                windowPlacement.ShowCmd != ShowWindowCommands.ShowMaximized)
+                            {
+                                var rect = prevDisplayMetrics.ScreenPosition;
+                                // Use async positioning to speed up restoration when multiple windows need moving
+                                success = User32.SetWindowPos(
+                                    window.HWnd,
+                                    IntPtr.Zero,
+                                    rect.Left,
+                                    rect.Top,
+                                    rect.Width,
+                                    rect.Height,
+                                    (uint)(SetWindowPosFlags.IgnoreZOrder
+                                           | SetWindowPosFlags.AsynchronousWindowPosition
+                                           | SetWindowPosFlags.DoNotActivate)); // Don't activate to avoid focus stealing
+
+                                CheckWin32ErrorWithContext(success, window.Process.ProcessName, "SetWindowPos", ref accessDeniedCount);
+
+                                Log.Trace("Restoring position of non maximized/minimized window: SetWindowPos({0} [{1}x{2}]-[{3}x{4}]) - {5}",
+                                    window.Process.ProcessName,
+                                    rect.Left,
+                                    rect.Top,
+                                    rect.Width,
+                                    rect.Height,
+                                    success);
+                            }
+
+                            windowRestored = true;
+                            successCount++;
+                        }
+                        catch (Exception ex)
+                        {
+                            Log.Error("Exception while restoring window for {0}: {1}", window.Process.ProcessName, ex.Message);
+                            failureCount++;
                         }
 
-                        // Set final window placement data - sets "normal" position for all windows (used for de-snapping and screen ID'ing)
-                        success = CheckWin32Error(User32.SetWindowPlacement(window.HWnd, ref windowPlacement));
-
-                        Log.Trace("SetWindowPlacement({0} [{1}x{2}]-[{3}x{4}]) - {5}",
-                            window.Process.ProcessName,
-                            windowPlacement.NormalPosition.Left,
-                            windowPlacement.NormalPosition.Top,
-                            windowPlacement.NormalPosition.Width,
-                            windowPlacement.NormalPosition.Height,
-                            success);
-                        
-                        // For any windows not maximized or minimized, they might be snapped. This will place them back in their current snapped positions.
-                        // (Remember: NormalPosition is used when the user wants to *restore* from the snapped position when dragging)
-                        if (windowPlacement.ShowCmd != ShowWindowCommands.ShowMinimized &&
-                            windowPlacement.ShowCmd != ShowWindowCommands.ShowMaximized)
+                        if (!windowRestored)
                         {
-                            var rect = prevDisplayMetrics.ScreenPosition;
-                            success = User32.SetWindowPos(
-                                window.HWnd,
-                                IntPtr.Zero,
-                                rect.Left,
-                                rect.Top,
-                                rect.Width,
-                                rect.Height,
-                                (uint)(SetWindowPosFlags.IgnoreZOrder
-                                       | SetWindowPosFlags.AsynchronousWindowPosition));
-
-                            Log.Trace("Restoring position of non maximized/minimized window: SetWindowPos({0} [{1}x{2}]-[{3}x{4}]) - {5}",
-                                window.Process.ProcessName,
-                                rect.Left,
-                                rect.Top,
-                                rect.Width,
-                                rect.Height,
-                                success);
-                            CheckWin32Error(success);
+                            failureCount++;
                         }
                     }
                 }
+                
+                // Summary logging
+                Log.Info("Restoration analysis: Found {0} current windows, {1} had saved layouts, attempting to restore {2}", 
+                    currentWindowCount, matchedWindowCount, matchedWindowCount);
+                    
+                if (accessDeniedCount > 0)
+                {
+                    Log.Info("Restoration completed: {0} successful, {1} failed ({2} access denied). " +
+                             "Access denied errors typically occur with elevated processes, system windows, or UWP apps.",
+                        successCount, failureCount, accessDeniedCount);
+                }
+                else
+                {
+                    Log.Info("Restoration completed: {0} successful, {1} failed", successCount, failureCount);
+                }
+                
                 Log.Trace("Restored windows position for display setting {0}", displayKey);
             }
+        }
+
+        private static bool CheckWin32ErrorWithContext(bool success, string processName, string operation, ref int accessDeniedCount)
+        {
+            if (!success)
+            {
+                int lastError = Marshal.GetLastWin32Error();
+                string error = new Win32Exception(lastError).Message;
+                
+                if (lastError == 5) // ERROR_ACCESS_DENIED
+                {
+                    accessDeniedCount++;
+                    Log.Debug("Access denied when trying {0} on {1} (process may be elevated or protected)", operation, processName);
+                }
+                else
+                {
+                    Log.Error("Failed {0} on {1}: {2} (Error code: {3})", operation, processName, error, lastError);
+                }
+            }
+
+            return success;
         }
 
         private static bool CheckWin32Error(bool success)

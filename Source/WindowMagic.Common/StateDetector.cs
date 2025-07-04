@@ -10,9 +10,9 @@ namespace WindowMagic.Common
 {
     internal static class StateDetector
     {
-        // Stabilization delays for DisplayPort and modern high-refresh displays
-        private const int StabilizationWaitInterval = 2000; // Increased from 1000ms for DisplayPort
-        private const int DisplayPortAdditionalWait = 3000; // Extra wait for DisplayPort EDID negotiation
+        // Optimized stabilization delays for modern high-refresh displays
+        private const int StabilizationWaitInterval = 800; // Reduced from 2000ms
+        private const int DisplayPortAdditionalWait = 1200; // Reduced from 3000ms for faster A/B switching
 
         public static void WaitForWindowStabilization(Action completeCallback, int additionalDelayInMs = 0)
         {
@@ -21,23 +21,23 @@ namespace WindowMagic.Common
             int stabilityChecks = 0;
             bool isDisplayPortSetup = IsDisplayPortSetup();
             
-            // Adjust timing and requirements based on actual setup
-            int stabilizationInterval = isDisplayPortSetup ? 2000 : 1000; // 1 second for standard, 2 for DisplayPort
-            int requiredStabilityChecks = isDisplayPortSetup ? 5 : 3; // 3 for standard, 5 for DisplayPort
-            int displayPortWait = isDisplayPortSetup ? 3000 : 0; // No extra wait for standard setups
+            // Optimized timing for faster restoration
+            int stabilizationInterval = isDisplayPortSetup ? 600 : 300; // Further reduced
+            int requiredStabilityChecks = isDisplayPortSetup ? 2 : 1; // Minimum checks for speed
+            int displayPortWait = isDisplayPortSetup ? 800 : 0; // Minimal initial wait
             
-            const int maxWaitTimeMs = 30000; // 30 second timeout to prevent infinite loops
+            const int maxWaitTimeMs = 8000; // Reduced from 15 seconds to 8 seconds
             var startTime = DateTime.Now;
             var lastInstabilityTime = DateTime.Now;
             
-            Log.Trace("Stabilization mode: {0} (interval: {1}ms, checks: {2}, initial wait: {3}ms)", 
+            Log.Trace("Fast stabilization mode: {0} (interval: {1}ms, checks: {2}, initial wait: {3}ms)", 
                 isDisplayPortSetup ? "DisplayPort" : "Standard", 
                 stabilizationInterval, requiredStabilityChecks, displayPortWait);
             
             // Add extra delay for DisplayPort monitor detection
             if (displayPortWait > 0)
             {
-                Log.Trace("DisplayPort setup detected, adding extra stabilization time");
+                Log.Trace("DisplayPort setup detected, adding minimal stabilization time");
                 Thread.Sleep(displayPortWait);
             }
 
@@ -69,12 +69,11 @@ namespace WindowMagic.Common
                     
                     if (stabilityChecks >= requiredStabilityChecks)
                     {
-                        // For DisplayPort A/B switches, add extra wait after achieving stability
-                        // to ensure the switch operation is truly complete
+                        // Minimal A/B switch wait time for faster response
                         if (isDisplayPortSetup)
                         {
                             var timeSinceLastInstability = DateTime.Now - lastInstabilityTime;
-                            const int minStableTimeMs = 5000; // 5 seconds of stability for A/B switches
+                            const int minStableTimeMs = 800; // Reduced from 2000ms for much faster A/B switching
                             
                             if (timeSinceLastInstability.TotalMilliseconds < minStableTimeMs)
                             {
@@ -190,36 +189,36 @@ namespace WindowMagic.Common
         {
             try
             {
-                // Check if any displays are using DisplayPort by examining device names
+                // Simplified DisplayPort detection with better heuristics
                 var displays = Display.GetDisplays();
-                foreach (var display in displays)
+                int totalDisplays = displays.Count;
+                
+                // Quick path: if we have 3+ displays, assume modern setup that benefits from DisplayPort timing
+                if (totalDisplays >= 3)
                 {
-                    // DisplayPort monitors often have "DP" in their device path
-                    if (display.DeviceName != null && 
-                        (display.DeviceName.Contains("DP") || 
-                         display.DeviceName.Contains("DisplayPort") ||
-                         display.DeviceName.ToUpper().Contains("DP")))
+                    Log.Trace("Multi-monitor setup detected ({0} displays), using DisplayPort-optimized timing", totalDisplays);
+                    return true;
+                }
+                
+                // Check device names for DisplayPort indicators (only for 2 display setups)
+                if (totalDisplays == 2)
+                {
+                    foreach (var display in displays)
                     {
-                        Log.Trace("DisplayPort monitor detected: {0}", display.DeviceName);
-                        return true;
+                        if (display.DeviceName != null)
+                        {
+                            string deviceName = display.DeviceName.ToUpper();
+                            if (deviceName.Contains("DP") || deviceName.Contains("DISPLAYPORT"))
+                            {
+                                Log.Trace("DisplayPort monitor detected in 2-display setup: {0}", display.DeviceName);
+                                return true;
+                            }
+                        }
                     }
                 }
                 
-                // Get the current active display configuration to determine if we're actually using multiple monitors
-                var currentMetrics = DesktopDisplayMetrics.AcquireMetrics();
-                var activeDisplayCount = currentMetrics.Key.Split(',').Length;
-                
-                // Only assume DisplayPort if we're currently using 3+ monitors (not just have them available)
-                if (activeDisplayCount >= 3)
-                {
-                    Log.Trace("Multi-monitor setup actively in use detected ({0} active displays), assuming DisplayPort", activeDisplayCount);
-                    return true;
-                }
-                else if (displays.Count >= 3)
-                {
-                    Log.Trace("Multi-monitor setup available but only using {0} displays, using standard timing", activeDisplayCount);
-                }
-                
+                // Default to fast timing for single monitor or undetected setups
+                Log.Trace("Standard display setup detected ({0} displays), using fast timing", totalDisplays);
                 return false;
             }
             catch (Exception ex)

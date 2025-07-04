@@ -4,8 +4,49 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
              xmlns:prism="http://www.codeplex.com/prism"
-             mc:Ignorable="d" Height="360" Width="476.8">
+             mc:Ignorable="d" Height="500" Width="700"
+             Unloaded="UserControl_Unloaded">
     <Grid>
-        <ListView Name="eventLogList" ItemsSource="{Binding EventLog}" Margin="10,39.92,10,10" ScrollViewer.VerticalScrollBarVisibility="Visible" />
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        
+        <!-- Log Level Controls -->
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="10" Background="#F0F0F0">
+            <TextBlock Text="Log Level:" VerticalAlignment="Center" Margin="5"/>
+            <RadioButton x:Name="rbError" Content="Error" GroupName="LogLevel" Margin="5" 
+                         IsChecked="{Binding IsErrorLevel}" Command="{Binding SetLogLevelCommand}" CommandParameter="Error"/>
+            <RadioButton x:Name="rbInfo" Content="Info" GroupName="LogLevel" Margin="5" 
+                         IsChecked="{Binding IsInfoLevel}" Command="{Binding SetLogLevelCommand}" CommandParameter="Info"/>
+            <RadioButton x:Name="rbTrace" Content="Trace" GroupName="LogLevel" Margin="5" 
+                         IsChecked="{Binding IsTraceLevel}" Command="{Binding SetLogLevelCommand}" CommandParameter="Trace"/>
+            <RadioButton x:Name="rbDebug" Content="Debug" GroupName="LogLevel" Margin="5" 
+                         IsChecked="{Binding IsDebugLevel}" Command="{Binding SetLogLevelCommand}" CommandParameter="Debug"/>
+            <Button Content="Clear Log" Margin="10,5,5,5" Command="{Binding ClearLogCommand}"/>
+            <CheckBox Content="Auto-scroll" Margin="10,5,5,5" IsChecked="{Binding AutoScroll}"/>
+        </StackPanel>
+        
+        <!-- Log Display -->
+        <ListBox x:Name="logListBox" Grid.Row="1" ItemsSource="{Binding LogEntries}" Margin="10" 
+                 ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                 FontFamily="Consolas" FontSize="11" Background="#FAFAFA">
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <TextBlock Text="{Binding}" TextWrapping="NoWrap" Margin="2"/>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+        
+        <!-- Status Bar -->
+        <StatusBar Grid.Row="2" Height="25" Background="#E0E0E0">
+            <StatusBarItem>
+                <TextBlock Text="{Binding StatusText}"/>
+            </StatusBarItem>
+            <StatusBarItem HorizontalAlignment="Right">
+                <TextBlock Text="{Binding LogCount, StringFormat='Entries: {0}'}"/>
+            </StatusBarItem>
+        </StatusBar>
     </Grid>
 </UserControl>
