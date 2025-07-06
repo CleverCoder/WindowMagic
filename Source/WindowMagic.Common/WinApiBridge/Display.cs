@@ -1,7 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Runtime.InteropServices;
-using ManagedWinapi.Windows;
+﻿using System.Runtime.InteropServices;
 
 namespace WindowMagic.Common.WinApiBridge
 {

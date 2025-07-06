@@ -1,17 +1,12 @@
-﻿using System;
-using System.Collections.ObjectModel;
-using System.ComponentModel;
-using System.Linq;
+﻿using System.Collections.ObjectModel;
 using System.Windows.Input;
-using Microsoft.Practices.Prism.Commands;
-using Microsoft.Practices.Prism.Mvvm;
 using WindowMagic.Common.Diagnostics;
 
 namespace WindowMagic.WpfShell
 {
     public class DiagnosticsViewModel : BindableBase, IDisposable
     {
-        private readonly object _logLock = new object();
+        private readonly object logLock = new();
         private const int MaxLogEntries = 1000; // Limit log entries to prevent memory issues
 
         public DiagnosticsViewModel()
@@ -19,36 +14,36 @@ namespace WindowMagic.WpfShell
             LogEntries = new ObservableCollection<string>();
             SetLogLevelCommand = new DelegateCommand<string>(SetLogLevel);
             ClearLogCommand = new DelegateCommand(ClearLog);
-            
+
             // Subscribe to log events
             Log.LogEvent += OnLogEvent;
-            
+
             // Initialize log level properties
             UpdateLogLevelProperties();
-            
+
             AutoScroll = true;
             StatusText = $"Logging at {Log.CurrentLogLevel} level";
         }
 
-        private ObservableCollection<string> _logEntries;
+        private ObservableCollection<string> logEntries;
         public ObservableCollection<string> LogEntries
         {
-            get => _logEntries;
-            set => SetProperty(ref _logEntries, value);
+            get => logEntries;
+            set => SetProperty(ref logEntries, value);
         }
 
-        private bool _autoScroll;
+        private bool autoScroll;
         public bool AutoScroll
         {
-            get => _autoScroll;
-            set => SetProperty(ref _autoScroll, value);
+            get => autoScroll;
+            set => SetProperty(ref autoScroll, value);
         }
 
-        private string _statusText;
+        private string statusText;
         public string StatusText
         {
-            get => _statusText;
-            set => SetProperty(ref _statusText, value);
+            get => statusText;
+            set => SetProperty(ref statusText, value);
         }
 
         public int LogCount => LogEntries?.Count ?? 0;
@@ -68,7 +63,7 @@ namespace WindowMagic.WpfShell
             // Use dispatcher to update UI from any thread
             System.Windows.Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
             {
-                lock (_logLock)
+                lock (logLock)
                 {
                     // Add timestamp and level prefix
                     string logEntry = $"[{DateTime.Now:HH:mm:ss.fff}] [{level}] {message}";
@@ -80,7 +75,7 @@ namespace WindowMagic.WpfShell
                         LogEntries.RemoveAt(0);
                     }
 
-                    OnPropertyChanged(nameof(LogCount));
+                    OnPropertyChanged(new (nameof(LogCount)));
                 }
             }));
         }
@@ -92,7 +87,7 @@ namespace WindowMagic.WpfShell
                 Log.CurrentLogLevel = level;
                 UpdateLogLevelProperties();
                 StatusText = $"Log level changed to {level}";
-                
+
                 // Add a log entry about the level change
                 Log.Info("Diagnostics window: Log level changed to {0}", level);
             }
@@ -100,18 +95,18 @@ namespace WindowMagic.WpfShell
 
         private void UpdateLogLevelProperties()
         {
-            OnPropertyChanged(nameof(IsErrorLevel));
-            OnPropertyChanged(nameof(IsInfoLevel));
-            OnPropertyChanged(nameof(IsTraceLevel));
-            OnPropertyChanged(nameof(IsDebugLevel));
+            OnPropertyChanged(new(nameof(IsErrorLevel)));
+            OnPropertyChanged(new (nameof(IsInfoLevel)));
+            OnPropertyChanged(new (nameof(IsTraceLevel)));
+            OnPropertyChanged(new (nameof(IsDebugLevel)));
         }
 
         private void ClearLog()
         {
-            lock (_logLock)
+            lock (logLock)
             {
                 LogEntries.Clear();
-                OnPropertyChanged(nameof(LogCount));
+                OnPropertyChanged(new (nameof(LogCount)));
                 StatusText = "Log cleared";
             }
         }

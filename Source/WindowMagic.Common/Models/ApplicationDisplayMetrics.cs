@@ -1,6 +1,4 @@
-﻿using System;
-using ManagedWinapi.Windows;
-using WindowMagic.Common.WinApiBridge;
+﻿using WindowMagic.Common.WinApiBridge;
 
 namespace WindowMagic.Common.Models
 {

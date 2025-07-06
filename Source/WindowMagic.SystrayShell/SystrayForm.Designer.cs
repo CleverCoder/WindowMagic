@@ -52,16 +52,16 @@ namespace WindowMagic.SystrayShell
             this.exitToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.contextMenuStripSysTray.SuspendLayout();
             this.SuspendLayout();
-            // 
+            //
             // notifyIconMain
-            // 
+            //
             this.notifyIconMain.ContextMenuStrip = this.contextMenuStripSysTray;
             this.notifyIconMain.Icon = ((System.Drawing.Icon)(resources.GetObject("notifyIconMain.Icon")));
             this.notifyIconMain.Text = $"Window Magic {Application.ProductVersion}";
             this.notifyIconMain.Visible = true;
-            // 
+            //
             // contextMenuStripSysTray
-            // 
+            //
             this.contextMenuStripSysTray.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
             this.captureLayoutToolStripMenuItem,
             this.diagnosticsToolStripMenuItem,
@@ -71,23 +71,23 @@ namespace WindowMagic.SystrayShell
             this.exitToolStripMenuItem});
             this.contextMenuStripSysTray.Name = "contextMenuStripSysTray";
             this.contextMenuStripSysTray.Size = new System.Drawing.Size(181, 120);
-            // 
+            //
             // captureLayoutToolStripMenuItem
-            // 
+            //
             this.captureLayoutToolStripMenuItem.Name = "captureLayoutToolStripMenuItem";
             this.captureLayoutToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
             this.captureLayoutToolStripMenuItem.Text = "&Capture Current Layout";
             this.captureLayoutToolStripMenuItem.Click += new System.EventHandler(this.CaptureLayoutToolStripMenuItemClickHandler);
-            // 
+            //
             // diagnosticsToolStripMenuItem
-            // 
+            //
             this.diagnosticsToolStripMenuItem.Name = "diagnosticsToolStripMenuItem";
             this.diagnosticsToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
             this.diagnosticsToolStripMenuItem.Text = "&Diagnostics";
             this.diagnosticsToolStripMenuItem.Click += new System.EventHandler(this.DiagnosticsToolStripMenuItemClickHandler);
-            // 
+            //
             // logLevelToolStripMenuItem
-            // 
+            //
             this.logLevelToolStripMenuItem.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
             this.logLevelErrorToolStripMenuItem,
             this.logLevelInfoToolStripMenuItem,
@@ -96,61 +96,64 @@ namespace WindowMagic.SystrayShell
             this.logLevelToolStripMenuItem.Name = "logLevelToolStripMenuItem";
             this.logLevelToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
             this.logLevelToolStripMenuItem.Text = "&Log Level";
-            // 
+            //
             // logLevelErrorToolStripMenuItem
-            // 
+            //
             this.logLevelErrorToolStripMenuItem.Name = "logLevelErrorToolStripMenuItem";
             this.logLevelErrorToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
             this.logLevelErrorToolStripMenuItem.Text = "&Error Only";
             this.logLevelErrorToolStripMenuItem.Click += new System.EventHandler(this.LogLevelErrorToolStripMenuItemClickHandler);
-            // 
+            //
             // logLevelInfoToolStripMenuItem
-            // 
+            //
             this.logLevelInfoToolStripMenuItem.Checked = true;
             this.logLevelInfoToolStripMenuItem.Name = "logLevelInfoToolStripMenuItem";
             this.logLevelInfoToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
             this.logLevelInfoToolStripMenuItem.Text = "&Info";
             this.logLevelInfoToolStripMenuItem.Click += new System.EventHandler(this.LogLevelInfoToolStripMenuItemClickHandler);
-            // 
+            //
             // logLevelTraceToolStripMenuItem
-            // 
+            //
             this.logLevelTraceToolStripMenuItem.Name = "logLevelTraceToolStripMenuItem";
             this.logLevelTraceToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
             this.logLevelTraceToolStripMenuItem.Text = "&Trace";
             this.logLevelTraceToolStripMenuItem.Click += new System.EventHandler(this.LogLevelTraceToolStripMenuItemClickHandler);
-            // 
+            //
             // logLevelDebugToolStripMenuItem
-            // 
+            //
             this.logLevelDebugToolStripMenuItem.Name = "logLevelDebugToolStripMenuItem";
             this.logLevelDebugToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
             this.logLevelDebugToolStripMenuItem.Text = "&Debug";
             this.logLevelDebugToolStripMenuItem.Click += new System.EventHandler(this.LogLevelDebugToolStripMenuItemClickHandler);
-            // 
+            //
             // toolStripMenuItem1
-            // 
+            //
             this.toolStripMenuItem1.Name = "toolStripMenuItem1";
             this.toolStripMenuItem1.Size = new System.Drawing.Size(177, 6);
-            // 
+            //
             // toolStripMenuItem2
-            // 
+            //
             this.toolStripMenuItem2.Name = "toolStripMenuItem2";
             this.toolStripMenuItem2.Size = new System.Drawing.Size(177, 6);
-            // 
+            //
             // exitToolStripMenuItem
-            // 
+            //
             this.exitToolStripMenuItem.Name = "exitToolStripMenuItem";
             this.exitToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
             this.exitToolStripMenuItem.Text = "E&xit";
             this.exitToolStripMenuItem.Click += new System.EventHandler(this.ExitToolStripMenuItemClickHandler);
-            // 
+            //
             // SystrayForm
-            // 
+            //
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(284, 261);
             this.Name = "SystrayForm";
-            this.Text = "SystrayForm";
+            this.Text = "Window Magic";
             this.WindowState = System.Windows.Forms.FormWindowState.Minimized;
+            this.ShowInTaskbar = false;
+            this.Visible = false;
+            this.Load += new System.EventHandler(this.SystrayForm_Load);
             this.contextMenuStripSysTray.ResumeLayout(false);
             this.ResumeLayout(false);
 

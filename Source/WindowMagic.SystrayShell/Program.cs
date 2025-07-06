@@ -33,8 +33,10 @@ namespace WindowMagic.SystrayShell
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
 
-                using (new SystrayForm(pwp))
+                using (SystrayForm systrayForm = new SystrayForm(pwp))
                 {
+                    // Show the form to trigger the Load event, then it will hide itself
+                    systrayForm.Show();
                     Application.Run();
                 }
             }

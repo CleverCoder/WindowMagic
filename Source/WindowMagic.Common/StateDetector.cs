@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Threading;
-using ManagedWinapi.Windows;
 using WindowMagic.Common.Diagnostics;
 using WindowMagic.Common.Models;
 using WindowMagic.Common.WinApiBridge;

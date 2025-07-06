@@ -1,15 +1,17 @@
-﻿using System;
+﻿#if NET_FRAMEWORK
+using System;
 using System.Collections;
 using System.ComponentModel;
+using System.Configuration.Install;
 using System.Diagnostics;
 using System.IO;
 
 namespace WindowMagic.Common
 {
     [RunInstaller(true)]
-    public partial class Installer : System.Configuration.Install.Installer
+    public partial class WindowMagicInstaller : System.Configuration.Install.Installer
     {
-        public Installer()
+        public WindowMagicInstaller()
         {
             InitializeComponent();
         }
@@ -70,3 +72,4 @@ namespace WindowMagic.Common
         }
     }
 }
+#endif

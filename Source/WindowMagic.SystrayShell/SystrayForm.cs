@@ -51,27 +51,27 @@ namespace WindowMagic.SystrayShell
             try
             {
                 Log.Info("=== Manual Layout Capture Requested ===");
-                
+
                 // Set log level to Debug temporarily for detailed output
                 var originalLogLevel = Log.CurrentLogLevel;
                 Log.CurrentLogLevel = Log.LogLevel.Debug;
-                
+
                 // Force capture the current layout
                 this.pwp.ForceCaptureLayout();
-                
+
                 // Restore original log level
                 Log.CurrentLogLevel = originalLogLevel;
-                
+
                 // Show a notification
-                this.notifyIconMain.ShowBalloonTip(3000, "Window Magic", 
-                    "Current window layout has been captured and saved.", 
+                this.notifyIconMain.ShowBalloonTip(3000, "Window Magic",
+                    "Current window layout has been captured and saved.",
                     ToolTipIcon.Info);
             }
             catch (Exception ex)
             {
                 Log.Error("Error during manual layout capture: {0}", ex.ToString());
-                this.notifyIconMain.ShowBalloonTip(5000, "Window Magic - Error", 
-                    "Failed to capture layout: " + ex.Message, 
+                this.notifyIconMain.ShowBalloonTip(5000, "Window Magic - Error",
+                    "Failed to capture layout: " + ex.Message,
                     ToolTipIcon.Error);
             }
         }
@@ -113,6 +113,14 @@ namespace WindowMagic.SystrayShell
             this.notifyIconMain.Visible = false;
             this.notifyIconMain.Icon = null;
             Application.Exit();
+        }
+
+        private void SystrayForm_Load(object sender, EventArgs e)
+        {
+            // Hide the form and only show the system tray icon
+            this.Hide();
+            this.ShowInTaskbar = false;
+            this.WindowState = FormWindowState.Minimized;
         }
 
         protected override void WndProc(ref Message m)

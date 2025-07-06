@@ -1,5 +1,4 @@
 ﻿using System.Runtime.InteropServices;
-using ManagedWinapi.Windows;
 
 namespace WindowMagic.Common.WinApiBridge
 {

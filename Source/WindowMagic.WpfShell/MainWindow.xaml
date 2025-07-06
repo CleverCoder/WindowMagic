@@ -3,8 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:WindowMagic.WpfShell" xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" mc:Ignorable="d"
-        Title="MainWindow" Height="515.278" Width="453.191" 
-        Icon="/WindowMagic.WpfShell;component/Oxygen-Icons.org-Oxygen-Status-media-playlist-repeat.ico"
+        Title="Window Magic - Diagnostics" Height="515.278" Width="453.191"
         DataContext="{Binding RelativeSource={RelativeSource Self}}"
         >
     <Grid Margin="0,0,0,0">

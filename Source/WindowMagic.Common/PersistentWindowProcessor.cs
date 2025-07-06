@@ -4,11 +4,11 @@ using System.ComponentModel;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
-using ManagedWinapi.Windows;
 using Microsoft.Win32;
 using WindowMagic.Common.Diagnostics;
 using WindowMagic.Common.Models;
 using WindowMagic.Common.WinApiBridge;
+using Timer = System.Threading.Timer;
 
 namespace WindowMagic.Common
 {
@@ -54,7 +54,7 @@ namespace WindowMagic.Common
         private readonly Dictionary<IntPtr, RECT> lastWindowMovePosition = new Dictionary<IntPtr, RECT>();
 
         // Timers
-        private Timer delayedCaptureTimer;
+        private System.Threading.Timer delayedCaptureTimer;
         #endregion
 
         public PersistentWindowProcessor()
@@ -63,7 +63,7 @@ namespace WindowMagic.Common
             CreateEventHandlers();
             winEventsCaptureDelegate = WinEventProc;
 
-            delayedCaptureTimer = new Timer(state =>
+            delayedCaptureTimer = new System.Threading.Timer(state =>
             {
                 Log.Trace("Delayed capture timer triggered");
                 BeginCaptureApplicationsOnCurrentDisplays();
@@ -94,7 +94,7 @@ namespace WindowMagic.Common
                 StateDetector.WaitForWindowStabilization(() =>
                 {
                     BeginRestoreApplicationsOnCurrentDisplays();
-                    
+
                     // Reset display changing flag after stabilization period
                     var resetTimer = new Timer(state =>
                     {
@@ -119,7 +119,7 @@ namespace WindowMagic.Common
                         ignoreCaptureRequests = true;
                         CancelDelayedCapture();
                         BeginRestoreApplicationsOnCurrentDisplays();
-                        
+
                         var resetTimer = new Timer(state =>
                         {
                             Log.Trace("Resume sequence considered complete, re-enabling normal capture timing");
@@ -139,7 +139,7 @@ namespace WindowMagic.Common
                 {
                     Log.Trace("Session locked");
                     isSessionLocked = true;
-                } 
+                }
                 else if (args.Reason == SessionSwitchReason.SessionUnlock)
                 {
                     Log.Trace("Session unlocked");
@@ -197,20 +197,20 @@ namespace WindowMagic.Common
             // Don't capture during session lock, restoration, or when explicitly ignoring
             if (isSessionLocked || ignoreCaptureRequests || isRestoring)
                 return false;
-                
+
             // During display changes, be extra cautious about capturing too soon
             if (isDisplayChanging)
             {
                 var timeSinceDisplayChange = DateTime.Now - lastDisplayChange;
-                
+
                 if (timeSinceDisplayChange.TotalMilliseconds < MinDisplayChangeWaitMs)
                 {
-                    Log.Trace("Delaying capture - only {0}ms since display change (need {1}ms)", 
+                    Log.Trace("Delaying capture - only {0}ms since display change (need {1}ms)",
                         (int)timeSinceDisplayChange.TotalMilliseconds, MinDisplayChangeWaitMs);
                     return false;
                 }
             }
-            
+
             return true;
         }
 
@@ -221,19 +221,19 @@ namespace WindowMagic.Common
         public void ForceCaptureLayout()
         {
             Log.Info("=== MANUAL CAPTURE REQUESTED ===");
-            
+
             LogCurrentState();
-            
+
             lock (displayChangeLock)
             {
                 // Force immediate capture of all windows without waiting for stabilization
                 CaptureApplicationsOnCurrentDisplays(initialCapture: false, forceCapture: true);
             }
-            
+
             Log.Info("=== MANUAL CAPTURE COMPLETED ===");
             LogSavedLayouts();
         }
-        
+
         /// <summary>
         /// Logs current display and window state for debugging purposes.
         /// </summary>
@@ -243,7 +243,7 @@ namespace WindowMagic.Common
             {
                 DiagnosticHelper.LogDisplayConfiguration();
                 DiagnosticHelper.LogCurrentWindows();
-                
+
                 Log.Info("=== Saved Layouts Summary ===");
                 Log.Info("Total saved display configurations: {0}", monitorApplications.Count);
                 foreach (var config in monitorApplications)
@@ -257,7 +257,7 @@ namespace WindowMagic.Common
                 Log.Error("Error logging current state: {0}", ex.ToString());
             }
         }
-        
+
         /// <summary>
         /// Logs saved window layouts for debugging purposes.
         /// </summary>
@@ -326,7 +326,7 @@ namespace WindowMagic.Common
                 // Throttle log messages to prevent tight loops
                 var now = DateTime.Now;
                 var timeSinceLastLog = now - lastIgnoreCaptureLogTime;
-                
+
                 if (timeSinceLastLog.TotalMilliseconds >= IgnoreCaptureLogThrottleMs)
                 {
                     if (ignoreCaptureLogCount > 0)
@@ -388,7 +388,7 @@ namespace WindowMagic.Common
         }
 
         private void CaptureApplicationsOnCurrentDisplays(string displayKey = null, bool initialCapture = false, bool forceCapture = false)
-        {            
+        {
             lock(displayChangeLock)
             {
                 if (displayKey == null)
@@ -409,7 +409,7 @@ namespace WindowMagic.Common
                 {
                     ApplicationDisplayMetrics curDisplayMetrics = null;
                     bool shouldCapture = HasWindowChanged(displayKey, window, out curDisplayMetrics, forceCapture);
-                    
+
                     if (forceCapture || shouldCapture)
                     {
                         // Always update the stored metrics when force capturing or when changes detected
@@ -417,7 +417,7 @@ namespace WindowMagic.Common
                         {
                             monitorApplications[displayKey][curDisplayMetrics.Key] = curDisplayMetrics;
                         }
-                        
+
                         updateApps.Add(curDisplayMetrics);
                         string log = string.Format("Captured {0} at ({1}, {2}) of size {3} x {4} V:{5} - {6}",
                             curDisplayMetrics,
@@ -438,8 +438,8 @@ namespace WindowMagic.Common
                     }
                 }
 
-                Log.Trace("{0}{1}Capturing windows for display setting {2}", 
-                    initialCapture ? "Initial " : "", 
+                Log.Trace("{0}{1}Capturing windows for display setting {2}",
+                    initialCapture ? "Initial " : "",
                     forceCapture ? "Force " : "",
                     displayKey);
 
@@ -538,17 +538,17 @@ namespace WindowMagic.Common
 
         private void BeginRestoreApplicationsOnCurrentDisplays()
         {
-            if (isRestoring) 
+            if (isRestoring)
             {
                 Log.Trace("Restoration already in progress, skipping duplicate request");
                 return;
             }
-            
+
             isRestoring = true;
             Log.Trace("Starting restoration process, setting ignoreCaptureRequests=true");
             ignoreCaptureRequests = true;
 
-            var thread = new Thread(() => 
+            var thread = new Thread(() =>
             {
                 try
                 {
@@ -578,7 +578,7 @@ namespace WindowMagic.Common
             isRestoring = false;
             ignoreCaptureRequests = false;
             Log.Info("Restoration process completed, capture requests re-enabled");
-            
+
             // Only schedule immediate capture if we're not in the middle of display changes
             if (!isDisplayChanging)
             {
@@ -605,14 +605,14 @@ namespace WindowMagic.Common
                 }
 
                 string matchingDisplayKey = displayKey;
-                
+
                 if (!monitorApplications.ContainsKey(displayKey)
                     || monitorApplications[displayKey].Count == 0)
                 {
                     // Try to find a similar display configuration (for A/B switch tolerance)
                     DesktopDisplayMetrics currentMetrics = DesktopDisplayMetrics.AcquireMetrics();
                     matchingDisplayKey = DiagnosticHelper.FindSimilarDisplayConfiguration(monitorApplications, currentMetrics);
-                    
+
                     if (matchingDisplayKey == null)
                     {
                         Log.Trace("Unknown display configuration {0} and no similar configuration found", displayKey);
@@ -630,7 +630,7 @@ namespace WindowMagic.Common
                 {
                     Log.Debug("  Saved window key: {0}", savedWindow.Key);
                 }
-                
+
                 int successCount = 0;
                 int failureCount = 0;
                 int accessDeniedCount = 0;
@@ -661,7 +661,7 @@ namespace WindowMagic.Common
                         // For restoration, we always want to attempt to restore the window to its saved position
                         // Don't skip based on HasWindowChanged - that's for capture logic, not restoration
                         HasWindowChanged(matchingDisplayKey, window, out curDisplayMetrics, false); // Get current metrics for comparison
-                        
+
                         Log.Debug("Attempting to restore window: {0} from saved position [{1},{2}] to current [{3},{4}]",
                             applicationKey,
                             prevDisplayMetrics.WindowPlacement.NormalPosition.Left,
@@ -681,7 +681,7 @@ namespace WindowMagic.Common
                             {
                                 var prevCmd = windowPlacement.ShowCmd;
                                 windowPlacement.ShowCmd = ShowWindowCommands.Normal;
-                                success = CheckWin32ErrorWithContext(User32.SetWindowPlacement(window.HWnd, ref windowPlacement), 
+                                success = CheckWin32ErrorWithContext(User32.SetWindowPlacement(window.HWnd, ref windowPlacement),
                                     window.Process.ProcessName, "SetWindowPlacement (toggle to normal)", ref accessDeniedCount);
                                 windowPlacement.ShowCmd = prevCmd;
 
@@ -705,7 +705,7 @@ namespace WindowMagic.Common
                                 windowPlacement.NormalPosition.Width,
                                 windowPlacement.NormalPosition.Height,
                                 success);
-                            
+
                             // For any windows not maximized or minimized, use async positioning for better performance
                             // (Remember: NormalPosition is used when the user wants to *restore* from the snapped position when dragging)
                             if (windowPlacement.ShowCmd != ShowWindowCommands.ShowMinimized &&
@@ -750,11 +750,11 @@ namespace WindowMagic.Common
                         }
                     }
                 }
-                
+
                 // Summary logging
-                Log.Info("Restoration analysis: Found {0} current windows, {1} had saved layouts, attempting to restore {2}", 
+                Log.Info("Restoration analysis: Found {0} current windows, {1} had saved layouts, attempting to restore {2}",
                     currentWindowCount, matchedWindowCount, matchedWindowCount);
-                    
+
                 if (accessDeniedCount > 0)
                 {
                     Log.Info("Restoration completed: {0} successful, {1} failed ({2} access denied). " +
@@ -765,7 +765,7 @@ namespace WindowMagic.Common
                 {
                     Log.Info("Restoration completed: {0} successful, {1} failed", successCount, failureCount);
                 }
-                
+
                 Log.Trace("Restored windows position for display setting {0}", displayKey);
             }
         }
@@ -776,7 +776,7 @@ namespace WindowMagic.Common
             {
                 int lastError = Marshal.GetLastWin32Error();
                 string error = new Win32Exception(lastError).Message;
-                
+
                 if (lastError == 5) // ERROR_ACCESS_DENIED
                 {
                     accessDeniedCount++;
