@@ -1,0 +1,71 @@
+﻿<UserControl x:Class="WindowMagic.WpfShell.LogView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             mc:Ignorable="d"
+             Unloaded="UserControl_Unloaded">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Log Controls -->
+        <Border Grid.Row="0" Background="#F8F8F8" BorderBrush="#E0E0E0" BorderThickness="1" 
+                CornerRadius="3" Margin="0,0,0,5">
+            <StackPanel Orientation="Horizontal" Margin="10,8">
+                <CheckBox Content="Enable Logging" VerticalAlignment="Center" Margin="0,0,20,0"
+                          IsChecked="{Binding LoggingEnabled}" />
+                <Button Content="Clear Log" Margin="0,0,15,0" Padding="8,3" Command="{Binding ClearLogCommand}"/>
+                <Button Content="Test Log" Margin="0,0,15,0" Padding="8,3" Click="TestLogButton_Click"/>
+                <CheckBox Content="Auto-scroll to bottom" VerticalAlignment="Center" IsChecked="{Binding AutoScroll}"/>
+            </StackPanel>
+        </Border>
+
+        <!-- Log Display -->
+        <Border Grid.Row="1" BorderBrush="#D0D0D0" BorderThickness="1" CornerRadius="3">
+            <ListBox x:Name="logListBox" ItemsSource="{Binding LogEntries}" 
+                     ScrollViewer.VerticalScrollBarVisibility="Auto" 
+                     ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                     FontFamily="Consolas, 'Courier New', monospace" FontSize="11" 
+                     Background="#FDFDFD" BorderThickness="0"
+                     VirtualizingPanel.IsVirtualizing="True"
+                     VirtualizingPanel.VirtualizationMode="Recycling">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding}" TextWrapping="NoWrap" Margin="2,1"
+                                   FontFamily="Consolas, 'Courier New', monospace"/>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem">
+                        <Setter Property="Padding" Value="2,1"/>
+                        <Setter Property="Margin" Value="0"/>
+                        <Style.Triggers>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter Property="Background" Value="#E3F2FD"/>
+                            </Trigger>
+                        </Style.Triggers>
+                    </Style>
+                </ListBox.ItemContainerStyle>
+            </ListBox>
+        </Border>
+
+        <!-- Status Bar -->
+        <Border Grid.Row="2" Background="#F0F0F0" BorderBrush="#E0E0E0" 
+                BorderThickness="1" CornerRadius="3" Margin="0,5,0,0">
+            <Grid Height="25">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="{Binding StatusText}" 
+                           VerticalAlignment="Center" Margin="8,0"/>
+                <TextBlock Grid.Column="1" Text="{Binding LogCount, StringFormat='Entries: {0:N0}'}" 
+                           VerticalAlignment="Center" Margin="0,0,8,0" FontWeight="SemiBold"/>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

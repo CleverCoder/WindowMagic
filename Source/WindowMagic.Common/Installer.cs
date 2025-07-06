@@ -1,4 +1,4 @@
-﻿#if NET_FRAMEWORK
+#if NET_FRAMEWORK
 using System;
 using System.Collections;
 using System.ComponentModel;

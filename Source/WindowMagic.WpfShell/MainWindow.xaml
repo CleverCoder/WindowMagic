@@ -3,17 +3,35 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:WindowMagic.WpfShell" xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" mc:Ignorable="d"
-        Title="Window Magic - Diagnostics" Height="515.278" Width="453.191"
+        Title="WindowMagic - Log Viewer" Height="600" Width="800" MinHeight="400" MinWidth="600"
         DataContext="{Binding RelativeSource={RelativeSource Self}}"
+        WindowStartupLocation="CenterScreen"
         >
-    <Grid Margin="0,0,0,0">
-        <Button x:Name="CaptureButton" Content="Capture Layout" HorizontalAlignment="Left" Height="19.96" Margin="10,10,0,0" VerticalAlignment="Top" Width="111.74" Click="CaptureButton_Click"/>
-        <ListBox HorizontalAlignment="Right" Height="24.92" Margin="0,8,10,0" VerticalAlignment="Top" Width="90" SelectedItem="{Binding Path=DiagnosticsModel.MaxLogLevel}">
-            <ListBoxItem>Trace</ListBoxItem>
-            <ListBoxItem>Debug</ListBoxItem>
-        </ListBox>
-        <TextBlock HorizontalAlignment="Right" Margin="0,13,105,0" TextWrapping="Wrap" VerticalAlignment="Top" Width="112.6" Text="Log Level:" TextAlignment="Right"/>
-        <Button x:Name="ClearButton" Content="Clear" HorizontalAlignment="Left" VerticalAlignment="Top" Width="75" Margin="136,10,0,0" Click="ClearButton_Click" />
-        <local:DiagnosticsView Margin="0" Width="Auto" Height="Auto" DataContext="{Binding Path=DiagnosticsModel}"/>
+    <Grid Margin="5">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        
+        <!-- Top Controls -->
+        <Grid Grid.Row="0" Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            
+            <Button x:Name="CaptureButton" Grid.Column="0" Content="Capture Layout" 
+                    Height="30" Margin="0,0,10,0" Padding="10,5" Click="CaptureButton_Click"/>
+            
+            <!-- Spacer -->
+            <Grid Grid.Column="1"/>
+            
+            <CheckBox Grid.Column="2" Content="Enable Logging" 
+                      VerticalAlignment="Center" IsChecked="{Binding LoggingEnabled}"/>
+        </Grid>
+        
+        <!-- Log Viewer -->
+        <local:LogView Grid.Row="1" />
     </Grid>
 </Window>

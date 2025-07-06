@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using WindowMagic.Common.Models;
@@ -14,15 +14,15 @@ namespace WindowMagic.Common
             try
             {
                 var metrics = DesktopDisplayMetrics.AcquireMetrics();
-                Log.Info("=== Current Display Configuration ===");
-                Log.Info("Display Key: {0}", metrics.Key);
-                Log.Info("Number of Displays: {0}", metrics.NumberOfDisplays);
+                Log.Write("=== Current Display Configuration ===");
+                Log.Write("Display Key: {0}", metrics.Key);
+                Log.Write("Number of Displays: {0}", metrics.NumberOfDisplays);
                 
                 var displays = Display.GetDisplays();
                 for (int i = 0; i < displays.Count; i++)
                 {
                     var display = displays[i];
-                    Log.Info("Display {0}: {1}x{2} at ({3},{4}) - Device: {5} - Flags: {6}", 
+                    Log.Write("Display {0}: {1}x{2} at ({3},{4}) - Device: {5} - Flags: {6}", 
                         i, 
                         display.ScreenWidth, 
                         display.ScreenHeight,
@@ -39,17 +39,17 @@ namespace WindowMagic.Common
                     
                     if (isLikelyDisplayPort)
                     {
-                        Log.Info("  -> Likely DisplayPort monitor detected");
+                        Log.Write("  -> Likely DisplayPort monitor detected");
                     }
                 }
                 
                 // Log DisplayPort detection status
-                Log.Info("DisplayPort setup detected: {0}", StateDetector.IsDisplayPortSetupPublic());
-                Log.Info("=====================================");
+                Log.Write("DisplayPort setup detected: {0}", StateDetector.IsDisplayPortSetupPublic());
+                Log.Write("=====================================");
             }
             catch (Exception ex)
             {
-                Log.Error("Error logging display configuration: {0}", ex.ToString());
+                Log.Write("Error logging display configuration: {0}", ex.ToString());
             }
         }
 
@@ -57,13 +57,13 @@ namespace WindowMagic.Common
         {
             try
             {
-                Log.Info("=== Current Windows of Interest ===");
+                Log.Write("=== Current Windows of Interest ===");
                 var windows = WindowHelper.CaptureWindowsOfInterest();
                 int count = 0;
                 foreach (var window in windows)
                 {
                     count++;
-                    Log.Info("Window {0}: {1} - {2} ({3}x{4}) at ({5},{6})", 
+                    Log.Write("Window {0}: {1} - {2} ({3}x{4}) at ({5},{6})", 
                         count,
                         window.Process.ProcessName,
                         window.Title,
@@ -72,12 +72,12 @@ namespace WindowMagic.Common
                         window.Position.Left,
                         window.Position.Top);
                 }
-                Log.Info("Total windows tracked: {0}", count);
-                Log.Info("==================================");
+                Log.Write("Total windows tracked: {0}", count);
+                Log.Write("==================================");
             }
             catch (Exception ex)
             {
-                Log.Error("Error logging current windows: {0}", ex.ToString());
+                Log.Write("Error logging current windows: {0}", ex.ToString());
             }
         }
 
@@ -85,15 +85,15 @@ namespace WindowMagic.Common
         {
             try
             {
-                Log.Info("=== Saved Window Layouts ===");
+                Log.Write("=== Saved Window Layouts ===");
                 foreach (var displayConfig in monitorApplications)
                 {
-                    Log.Info("Display Config: {0}", displayConfig.Key);
-                    Log.Info("  Saved windows: {0}", displayConfig.Value.Count);
+                    Log.Write("Display Config: {0}", displayConfig.Key);
+                    Log.Write("  Saved windows: {0}", displayConfig.Value.Count);
                     
                     foreach (var app in displayConfig.Value.Take(5)) // Show first 5 windows
                     {
-                        Log.Info("    {0}: {1} ({2}x{3}) at ({4},{5})",
+                        Log.Write("    {0}: {1} ({2}x{3}) at ({4},{5})",
                             app.Value.ApplicationName,
                             app.Key,
                             app.Value.ScreenPosition.Width,
@@ -104,14 +104,14 @@ namespace WindowMagic.Common
                     
                     if (displayConfig.Value.Count > 5)
                     {
-                        Log.Info("    ... and {0} more windows", displayConfig.Value.Count - 5);
+                        Log.Write("    ... and {0} more windows", displayConfig.Value.Count - 5);
                     }
                 }
-                Log.Info("============================");
+                Log.Write("============================");
             }
             catch (Exception ex)
             {
-                Log.Error("Error logging saved layouts: {0}", ex.ToString());
+                Log.Write("Error logging saved layouts: {0}", ex.ToString());
             }
         }
 
@@ -132,13 +132,13 @@ namespace WindowMagic.Common
                     // Parse the saved config and compare with tolerance
                     if (IsConfigurationSimilar(savedConfigKey, currentConfig.Key, tolerance))
                     {
-                        Log.Info("Found similar display configuration: {0} matches {1} (within tolerance)", currentConfig.Key, savedConfigKey);
+                        Log.Write("Found similar display configuration: {0} matches {1} (within tolerance)", currentConfig.Key, savedConfigKey);
                         return savedConfigKey;
                     }
                 }
                 catch (Exception ex)
                 {
-                    Log.Trace("Error comparing configurations: {0}", ex.Message);
+                    Log.Write("Error comparing configurations: {0}", ex.Message);
                 }
             }
 

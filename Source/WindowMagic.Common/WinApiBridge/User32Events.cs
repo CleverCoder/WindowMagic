@@ -1,4 +1,4 @@
-﻿namespace WindowMagic.Common.WinApiBridge
+namespace WindowMagic.Common.WinApiBridge
 {
     /**
      * This is a subset of events from winuser.h.

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Windows.Forms;
 using WindowMagic.Common;
 using WindowMagic.Common.Diagnostics;
@@ -30,7 +30,7 @@ namespace WindowMagic.SystrayShell
             }
         }
 
-        private void DiagnosticsToolStripMenuItemClickHandler(object sender, EventArgs e)
+        private void LogToolStripMenuItemClickHandler(object sender, EventArgs e)
         {
             bool shouldShow = false;
             if (this.MainView == null ||
@@ -50,17 +50,10 @@ namespace WindowMagic.SystrayShell
         {
             try
             {
-                Log.Info("=== Manual Layout Capture Requested ===");
-
-                // Set log level to Debug temporarily for detailed output
-                var originalLogLevel = Log.CurrentLogLevel;
-                Log.CurrentLogLevel = Log.LogLevel.Debug;
+                Log.Write("=== Manual Layout Capture Requested ===");
 
                 // Force capture the current layout
                 this.pwp.ForceCaptureLayout();
-
-                // Restore original log level
-                Log.CurrentLogLevel = originalLogLevel;
 
                 // Show a notification
                 this.notifyIconMain.ShowBalloonTip(3000, "Window Magic",
@@ -69,7 +62,7 @@ namespace WindowMagic.SystrayShell
             }
             catch (Exception ex)
             {
-                Log.Error("Error during manual layout capture: {0}", ex.ToString());
+                Log.Write("Error during manual layout capture: {0}", ex.ToString());
                 this.notifyIconMain.ShowBalloonTip(5000, "Window Magic - Error",
                     "Failed to capture layout: " + ex.Message,
                     ToolTipIcon.Error);
@@ -78,34 +71,40 @@ namespace WindowMagic.SystrayShell
 
         private void LogLevelErrorToolStripMenuItemClickHandler(object sender, EventArgs e)
         {
-            Log.CurrentLogLevel = Log.LogLevel.Error;
+            Log.LoggingEnabled = !Log.LoggingEnabled;
             UpdateLogLevelMenuChecks();
+            Log.Write("Logging {0}", Log.LoggingEnabled ? "enabled" : "disabled");
         }
 
         private void LogLevelInfoToolStripMenuItemClickHandler(object sender, EventArgs e)
         {
-            Log.CurrentLogLevel = Log.LogLevel.Info;
+            Log.LoggingEnabled = !Log.LoggingEnabled;
             UpdateLogLevelMenuChecks();
+            Log.Write("Logging {0}", Log.LoggingEnabled ? "enabled" : "disabled");
         }
 
         private void LogLevelTraceToolStripMenuItemClickHandler(object sender, EventArgs e)
         {
-            Log.CurrentLogLevel = Log.LogLevel.Trace;
+            Log.LoggingEnabled = !Log.LoggingEnabled;
             UpdateLogLevelMenuChecks();
+            Log.Write("Logging {0}", Log.LoggingEnabled ? "enabled" : "disabled");
         }
 
         private void LogLevelDebugToolStripMenuItemClickHandler(object sender, EventArgs e)
         {
-            Log.CurrentLogLevel = Log.LogLevel.Debug;
+            Log.LoggingEnabled = !Log.LoggingEnabled;
             UpdateLogLevelMenuChecks();
+            Log.Write("Logging {0}", Log.LoggingEnabled ? "enabled" : "disabled");
         }
 
         private void UpdateLogLevelMenuChecks()
         {
-            logLevelErrorToolStripMenuItem.Checked = Log.CurrentLogLevel == Log.LogLevel.Error;
-            logLevelInfoToolStripMenuItem.Checked = Log.CurrentLogLevel == Log.LogLevel.Info;
-            logLevelTraceToolStripMenuItem.Checked = Log.CurrentLogLevel == Log.LogLevel.Trace;
-            logLevelDebugToolStripMenuItem.Checked = Log.CurrentLogLevel == Log.LogLevel.Debug;
+            // For now, just reflect the logging enabled state
+            bool enabled = Log.LoggingEnabled;
+            logLevelErrorToolStripMenuItem.Checked = enabled;
+            logLevelInfoToolStripMenuItem.Checked = enabled;
+            logLevelTraceToolStripMenuItem.Checked = enabled;
+            logLevelDebugToolStripMenuItem.Checked = enabled;
         }
 
         private void ExitToolStripMenuItemClickHandler(object sender, EventArgs e)

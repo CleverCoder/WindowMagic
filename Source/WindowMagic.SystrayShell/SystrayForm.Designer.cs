@@ -1,4 +1,4 @@
-﻿using System.Windows.Forms;
+using System.Windows.Forms;
 
 namespace WindowMagic.SystrayShell
 {
@@ -83,8 +83,8 @@ namespace WindowMagic.SystrayShell
             //
             this.diagnosticsToolStripMenuItem.Name = "diagnosticsToolStripMenuItem";
             this.diagnosticsToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
-            this.diagnosticsToolStripMenuItem.Text = "&Diagnostics";
-            this.diagnosticsToolStripMenuItem.Click += new System.EventHandler(this.DiagnosticsToolStripMenuItemClickHandler);
+            this.diagnosticsToolStripMenuItem.Text = "&Log Window";
+            this.diagnosticsToolStripMenuItem.Click += new System.EventHandler(this.LogToolStripMenuItemClickHandler);
             //
             // logLevelToolStripMenuItem
             //

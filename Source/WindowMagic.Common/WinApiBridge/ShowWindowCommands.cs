@@ -1,4 +1,4 @@
-﻿namespace WindowMagic.Common.WinApiBridge
+namespace WindowMagic.Common.WinApiBridge
 {
     public enum ShowWindowCommands
     {

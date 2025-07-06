@@ -1,5 +1,6 @@
 ﻿using System.Windows;
 using WindowMagic.Common;
+using WindowMagic.Common.Diagnostics;
 
 namespace WindowMagic.WpfShell
 {
@@ -10,13 +11,17 @@ namespace WindowMagic.WpfShell
     {
         public PersistentWindowProcessor Pwp { get; }
         public bool IsClosed { get; set; }
-        public DiagnosticsViewModel DiagnosticsModel { get; }
+
+        // Expose logging state for binding
+        public bool LoggingEnabled
+        {
+            get => Log.LoggingEnabled;
+            set => Log.LoggingEnabled = value;
+        }
 
         public MainWindow(PersistentWindowProcessor pwp)
         {
             this.Pwp = pwp;
-            this.DiagnosticsModel = new DiagnosticsViewModel();
-
             InitializeComponent();
         }
 
@@ -26,14 +31,10 @@ namespace WindowMagic.WpfShell
             IsClosed = true;
         }
 
-        private void ClearButton_Click(object sender, RoutedEventArgs e)
-        {
-            DiagnosticsModel.LogEntries.Clear();
-        }
-
         private void CaptureButton_Click(object sender, RoutedEventArgs e)
         {
             this.Pwp.ForceCaptureLayout();
+            Log.Write("Layout captured manually");
         }
     }
 }

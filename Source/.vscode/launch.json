@@ -1,33 +1,52 @@
 {
-    "version": "0.2.0",
-    "configurations": [
-        {
-            "name": "Launch WindowMagic SystrayShell (Debug)",
-            "type": "clr",
-            "request": "launch",
-            "program": "${workspaceFolder}/WindowMagic.SystrayShell/bin/Debug/WindowMagic.exe",
-            "args": [],
-            "cwd": "${workspaceFolder}/WindowMagic.SystrayShell",
-            "stopAtEntry": false,
-            "console": "internalConsole",
-            "preLaunchTask": "build-systray-debug"
-        },
-        {
-            "name": "Launch WindowMagic SystrayShell (Release)",
-            "type": "clr",
-            "request": "launch",
-            "program": "${workspaceFolder}/WindowMagic.SystrayShell/bin/Release/WindowMagic.exe",
-            "args": [],
-            "cwd": "${workspaceFolder}/WindowMagic.SystrayShell",
-            "stopAtEntry": false,
-            "console": "internalConsole",
-            "preLaunchTask": "build-systray-release"
-        },
-        {
-            "name": "Attach to WindowMagic Process",
-            "type": "clr",
-            "request": "attach",
-            "processName": "WindowMagic.exe"
-        }
-    ]
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Debug WindowMagic (SystrayShell)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build",
+      "program": "${workspaceFolder}/WindowMagic.SystrayShell/bin/Debug/net8.0-windows/WindowMagic.exe",
+      "args": [],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "stopAtEntry": false,
+      "env": {
+        "WINDOWMAGIC_LOG_LEVEL": "Debug",
+        "WINDOWMAGIC_LOG_TO_CONSOLE": "true"
+      }
+    },
+    {
+      "name": "Debug WindowMagic (Verbose Logging)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build",
+      "program": "${workspaceFolder}/WindowMagic.SystrayShell/bin/Debug/net8.0-windows/WindowMagic.exe",
+      "args": ["--verbose"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "stopAtEntry": false,
+      "env": {
+        "WINDOWMAGIC_LOG_LEVEL": "Trace",
+        "WINDOWMAGIC_LOG_TO_CONSOLE": "true"
+      }
+    },
+    {
+      "name": "Release WindowMagic",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build-release",
+      "program": "${workspaceFolder}/WindowMagic.SystrayShell/bin/Release/net8.0-windows/WindowMagic.exe",
+      "args": [],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "stopAtEntry": false
+    },
+    {
+      "name": "Attach to WindowMagic Process",
+      "type": "coreclr",
+      "request": "attach",
+      "processName": "WindowMagic.exe"
+    }
+  ]
 }

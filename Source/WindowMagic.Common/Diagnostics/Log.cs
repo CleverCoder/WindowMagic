@@ -1,132 +1,124 @@
-﻿using System;
-using NLog;
-using NLog.Config;
-using NLog.Targets;
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
 
 namespace WindowMagic.Common.Diagnostics
 {
     public class Log
     {
-        // Dynamic log level control
-        public enum LogLevel
-        {
-            Error = 0,
-            Info = 1,
-            Trace = 2,
-            Debug = 3
-        }
+        private static bool _loggingEnabled = GetDefaultLoggingState();
+        private static bool _fileLoggingEnabled = false;
+        private static readonly object _lockObject = new object();
 
-        private static LogLevel _currentLogLevel = LogLevel.Debug; // Default to Info level
-        public static LogLevel CurrentLogLevel 
+        /// <summary>
+        /// Gets or sets whether logging is enabled
+        /// </summary>
+        public static bool LoggingEnabled 
         { 
-            get => _currentLogLevel;
-            set => _currentLogLevel = value;
-        }
-
-        public static bool IsDebugEnabled => _currentLogLevel >= LogLevel.Debug;
-        public static bool IsTraceEnabled => _currentLogLevel >= LogLevel.Trace;
-
-        static Log()
-        {
-            var config = new LoggingConfiguration();
-
-            // Step 2. Create targets and add them to the configuration 
-            var consoleTarget = new ColoredConsoleTarget();
-            config.AddTarget("console", consoleTarget);
-
-            var fileTarget = new FileTarget();
-            config.AddTarget("file", fileTarget);
-
-            // Step 3. Set target properties 
-            consoleTarget.Layout = @"${date:format=HH\\:mm\\:ss} ${logger} ${message}";
-            fileTarget.FileName = "${basedir}/PersistentWindows.Log";
-            fileTarget.Layout = "${date:format=HH\\:mm\\:ss} ${logger} ${message}";
-
-            // Step 4. Define rules
-            var rule1 = new LoggingRule("*", NLog.LogLevel.Trace, consoleTarget);
-            config.LoggingRules.Add(rule1);
-
-            var rule2 = new LoggingRule("*", NLog.LogLevel.Trace, fileTarget);
-            config.LoggingRules.Add(rule2);
-
-            // Step 5. Activate the configuration
-            LogManager.Configuration = config;
+            get => _loggingEnabled;
+            set => _loggingEnabled = value;
         }
 
         /// <summary>
-        /// Occurs when something is logged. STATIC EVENT!
+        /// Occurs when something is logged. Used by the log viewer UI.
         /// </summary>
-        public static event Action<LogLevel, string> LogEvent;
+        public static event Action<string> LogEvent;
 
-        private static Logger _logger; 
-        private static Logger Logger
+        private static bool GetDefaultLoggingState()
         {
-            get
+            // Check environment variable or command line flag
+            return Environment.GetEnvironmentVariable("WINDOWMAGIC_ENABLE_LOGGING") == "true" ||
+                   IsDebugBuild();
+        }
+
+        /// <summary>
+        /// Enable file logging (only when explicitly requested via command line flag)
+        /// </summary>
+        public static void EnableFileLogging()
+        {
+            _fileLoggingEnabled = true;
+        }
+
+        private static bool IsDebugBuild()
+        {
+#if DEBUG
+            return true;
+#else
+            return false;
+#endif
+        }
+
+        public static void Write(string format, params object[] args)
+        {
+            try
             {
-                if(_logger == null)
+                var message = Format(format, args);
+                
+                lock (_lockObject)
                 {
-                    _logger = LogManager.GetLogger("Logger");
+                    // Debug output to verify this method is being called
+                    System.Diagnostics.Debug.WriteLine($"DEBUG: Log.Write called: {message}");
+                    System.Diagnostics.Debug.WriteLine($"DEBUG: LogEvent has {LogEvent?.GetInvocationList()?.Length ?? 0} subscribers");
+                    
+                    // Always raise the event for the UI (in-memory logging) - regardless of enabled state
+                    // This allows the UI to show all messages, and the UI can control what to display
+                    LogEvent?.Invoke(message);
+                    System.Diagnostics.Debug.WriteLine($"DEBUG: LogEvent?.Invoke called");
+
+                    // Only do other logging if enabled
+                    if (_loggingEnabled)
+                    {
+                        // Write to debug output in debug builds or when debugger is attached
+                        if (IsDebugBuild() || Debugger.IsAttached)
+                        {
+                            System.Diagnostics.Debug.WriteLine(message);
+                        }
+
+                        // Write to console if requested
+                        if (Environment.GetEnvironmentVariable("WINDOWMAGIC_LOG_TO_CONSOLE") == "true")
+                        {
+                            Console.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] {message}");
+                        }
+
+                        // Only write to file if explicitly enabled via command line flag
+                        if (_fileLoggingEnabled)
+                        {
+                            WriteToFile(message);
+                        }
+                    }
                 }
-                return _logger;
             }
-        }
-
-        private static void RaiseLogEvent(LogLevel level, string message)
-        {
-            // could, should, would write a new logging target but this is brute force faster
-            LogEvent?.Invoke(level, message);
-        }
-
-        public static void Debug(string format, params object[] args)
-        {
-            if (_currentLogLevel >= LogLevel.Debug)
+            catch
             {
-                var message = Format(format, args);
-                Logger.Debug(message);
-                RaiseLogEvent(LogLevel.Debug, message);
+                // Ignore logging errors - don't want to crash the app due to logging issues
             }
         }
 
-        public static void Trace(string format, params object[] args)
+        private static void WriteToFile(string message)
         {
-            if (_currentLogLevel >= LogLevel.Trace)
+            try
             {
-                var message = Format(format, args);
-                Logger.Trace(message);
-                RaiseLogEvent(LogLevel.Trace, message);
+                var logDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "logs");
+                if (!Directory.Exists(logDir))
+                {
+                    Directory.CreateDirectory(logDir);
+                }
+
+                var logFile = Path.Combine(logDir, $"WindowMagic-{DateTime.Now:yyyy-MM-dd}.log");
+                var logEntry = $"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} {message}{Environment.NewLine}";
+                
+                File.AppendAllText(logFile, logEntry);
+            }
+            catch
+            {
+                // Ignore file write errors
             }
         }
 
-        public static void Info(string format, params object[] args)
-        {
-            if (_currentLogLevel >= LogLevel.Info)
-            {
-                var message = Format(format, args);
-                Logger.Info(message);
-                RaiseLogEvent(LogLevel.Info, message);
-            }
-        }
-
-        public static void Error(string format, params object[] args)
-        {
-            if (_currentLogLevel >= LogLevel.Error)
-            {
-                var message = Format(format, args);
-                Logger.Error(message);
-                RaiseLogEvent(LogLevel.Error, message);
-            }
-        }
-
-        /// <summary>
-        /// Since string.Format doesn't like args being null or having no entries.
-        /// </summary>
-        /// <param name="format">The format.</param>
-        /// <param name="args">The args.</param>
-        /// <returns></returns>
         private static string Format(string format, params object[] args)
         {
-            var message = args == null || args.Length == 0 ? format : string.Format(format, args);
-            return $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}] {message}";
+            return args == null || args.Length == 0 ? format : string.Format(format, args);
         }
     }
 }

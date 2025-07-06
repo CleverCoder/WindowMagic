@@ -1,23 +1,24 @@
-﻿using System.Collections.Specialized;
+﻿using System;
+using System.Collections.Specialized;
 using System.Windows;
 using UserControl = System.Windows.Controls.UserControl;
 
 namespace WindowMagic.WpfShell
 {
     /// <summary>
-    /// Interaction logic for DiagnosticsView.xaml
+    /// Interaction logic for LogView.xaml
     /// </summary>
-    public partial class DiagnosticsView : UserControl, IDisposable
+    public partial class LogView : UserControl, IDisposable
     {
-        private DiagnosticsViewModel _viewModel;
+        private LogViewModel _viewModel;
         private bool _disposed = false;
 
-        public DiagnosticsView()
+        public LogView()
         {
             InitializeComponent();
 
             // Create and set the ViewModel
-            _viewModel = new DiagnosticsViewModel();
+            _viewModel = new LogViewModel();
             this.DataContext = _viewModel;
 
             // Subscribe to collection changes for auto-scrolling
@@ -50,6 +51,23 @@ namespace WindowMagic.WpfShell
         private void UserControl_Unloaded(object sender, RoutedEventArgs e)
         {
             Dispose();
+        }
+
+        private void TestLogButton_Click(object sender, RoutedEventArgs e)
+        {
+            System.Diagnostics.Debug.WriteLine("DEBUG: TestLogButton_Click called");
+            System.Diagnostics.Debug.WriteLine($"DEBUG: _viewModel is null: {_viewModel == null}");
+            
+            if (_viewModel != null)
+            {
+                System.Diagnostics.Debug.WriteLine("DEBUG: About to call _viewModel.TestLogMessage()");
+                _viewModel.TestLogMessage();
+                System.Diagnostics.Debug.WriteLine("DEBUG: Called _viewModel.TestLogMessage()");
+            }
+            else
+            {
+                System.Diagnostics.Debug.WriteLine("DEBUG: _viewModel is NULL!");
+            }
         }
 
         public void Dispose()
