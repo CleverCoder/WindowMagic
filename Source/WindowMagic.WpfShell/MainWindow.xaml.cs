@@ -1,6 +1,7 @@
 ﻿using System.Windows;
 using WindowMagic.Common;
 using WindowMagic.Common.Diagnostics;
+using WindowMagic.Common.Configuration;
 
 namespace WindowMagic.WpfShell
 {
@@ -15,8 +16,12 @@ namespace WindowMagic.WpfShell
         // Expose logging state for binding
         public bool LoggingEnabled
         {
-            get => Log.LoggingEnabled;
-            set => Log.LoggingEnabled = value;
+            get => LoggingConfig.Instance.EnableInMemoryLogging;
+            set 
+            { 
+                LoggingConfig.Instance.EnableInMemoryLogging = value;
+                LoggingConfig.Instance.SaveConfiguration();
+            }
         }
 
         public MainWindow(PersistentWindowProcessor pwp)

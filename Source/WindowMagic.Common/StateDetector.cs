@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
+using System.Threading.Tasks;
 using WindowMagic.Common.Diagnostics;
 using WindowMagic.Common.Models;
 using WindowMagic.Common.WinApiBridge;
@@ -9,184 +11,377 @@ namespace WindowMagic.Common
 {
     internal static class StateDetector
     {
-        // Increased stabilization delays for more reliable detection
-        private const int StabilizationWaitInterval = 1200; // Increased from 800ms
-        private const int DisplayPortAdditionalWait = 2000; // Increased from 1200ms
-
-        public static void WaitForWindowStabilization(Action completeCallback, int additionalDelayInMs = 0)
+        public static async Task WaitForWindowStabilizationAsync(
+            int additionalDelayMs = 0,
+            CancellationToken cancellationToken = default)
         {
-            var previousLocations = new Dictionary<IntPtr, RECT>();
-            var currentLocations = new Dictionary<IntPtr, RECT>();
+            var windowTracker = new WindowPositionTracker();
             bool isDisplayPortSetup = IsDisplayPortSetup();
-            
-            // Define timing parameters
-            int checkIntervalMs = 800; // How often we check window positions
-            int stableTimeRequiredMs = isDisplayPortSetup ? 2000 : 1500; // Time windows must be stable
-            int displayPortWait = isDisplayPortSetup ? 1000 : 0; // Initial wait time
-            
-            const int maxWaitTimeMs = 12000; // Maximum time to wait before giving up
-            var startTime = DateTime.Now;
-            var lastMovementTime = DateTime.Now; // Track when windows last moved
-            
-            Log.Write("Time-based stabilization: {0} (windows must be stable for {1}ms, checking every {2}ms)",
-                isDisplayPortSetup ? "DisplayPort" : "Standard", 
-                stableTimeRequiredMs, checkIntervalMs);
-            
-            // Add initial delay for DisplayPort
-            if (displayPortWait > 0)
-            {
-                Log.Write("DisplayPort setup detected, adding initial wait time of {0}ms", displayPortWait);
-                Thread.Sleep(displayPortWait);
-            }
+            int stableTimeRequiredMs = isDisplayPortSetup ? 2000 : 1500;
 
-            if (previousLocations.Count == 0)
-            {
-                var windows = WindowHelper.CaptureWindowsOfInterest();
-                GetWindowLocations(previousLocations, windows);
-            }
+            // For multi-monitor setups, add additional time for display subsystem initialization
+            int displaySubsystemDelayMs = isDisplayPortSetup ? 3000 : 1000;
 
-            while (true)
+            Log.Write("⏳ MONITOR STABILIZATION - Waiting for windows and monitors to stabilize: {0} setup (requiring {1}ms stability)",
+                isDisplayPortSetup ? "DisplayPort" : "Standard", stableTimeRequiredMs);
+
+            var startTime = DateTime.UtcNow;
+            var lastMovementTime = DateTime.UtcNow;
+            await windowTracker.CaptureCurrentStateAsync();
+
+            while (!cancellationToken.IsCancellationRequested)
             {
-                // Check for timeout to prevent infinite loops
-                if ((DateTime.Now - startTime).TotalMilliseconds > maxWaitTimeMs)
+                if ((DateTime.UtcNow - startTime).TotalMilliseconds > 15000) // Increased timeout for multi-monitor
                 {
-                    Log.Write("Window stabilization timed out after {0}ms, proceeding anyway", maxWaitTimeMs);
-                    completeCallback();
+                    Log.Write("⚠️ STABILIZATION TIMEOUT - Stabilization timed out after 15000ms");
                     break;
                 }
 
-                Thread.Sleep(checkIntervalMs); // Check windows at a consistent interval
-                var windows = WindowHelper.CaptureWindowsOfInterest();
-                GetWindowLocations(currentLocations, windows);
+                await Task.Delay(800, cancellationToken);
+                bool hasChanges = await windowTracker.HasChangesAsync();
 
-                if (DoLocationsMatch(previousLocations, currentLocations))
+                if (!hasChanges)
                 {
-                    // Windows are in the same position as last check
-                    var timeSinceLastMovement = DateTime.Now - lastMovementTime;
-                    Log.Write("Windows stable for {0}ms (need {1}ms)", 
-                        (int)timeSinceLastMovement.TotalMilliseconds, stableTimeRequiredMs);
-                    
+                    var timeSinceLastMovement = DateTime.UtcNow - lastMovementTime;
                     if (timeSinceLastMovement.TotalMilliseconds >= stableTimeRequiredMs)
                     {
-                        // Windows have been stable for the required amount of time
-                        if (additionalDelayInMs > 0)
+                        // For multi-monitor setups, verify display subsystem is ready
+                        if (isDisplayPortSetup)
                         {
-                            Log.Write("Adding requested additional delay of {0}ms", additionalDelayInMs);
-                            Thread.Sleep(additionalDelayInMs);
+                            Log.Write("🔍 DISPLAY SUBSYSTEM CHECK - Windows stable, verifying display subsystem readiness...");
+                            if (await IsDisplaySubsystemReady(cancellationToken))
+                            {
+                                Log.Write("✅ DISPLAY SUBSYSTEM READY - All displays and taskbars initialized");
+                            }
+                            else
+                            {
+                                Log.Write("⏳ DISPLAY SUBSYSTEM NOT READY - Waiting additional {0}ms for display subsystem", displaySubsystemDelayMs);
+                                await Task.Delay(displaySubsystemDelayMs, cancellationToken);
+                            }
                         }
-                        
-                        Log.Write("Windows stabilized after {0}ms", (DateTime.Now - startTime).TotalMilliseconds);
-                        completeCallback();
-                        break;
+
+                        if (additionalDelayMs > 0)
+                        {
+                            await Task.Delay(additionalDelayMs, cancellationToken);
+                        }
+
+                        Log.Write("✅ STABILIZATION COMPLETE - Windows stabilized after {0}ms",
+                            (DateTime.UtcNow - startTime).TotalMilliseconds);
+                        return;
                     }
                 }
                 else
                 {
-                    // Window position has changed, reset the timer
-                    lastMovementTime = DateTime.Now;
-                    Log.Write("Window movement detected, resetting stability timer");
+                    lastMovementTime = DateTime.UtcNow;
+                    Log.Write("🔄 WINDOW MOVEMENT - Window movement detected, resetting stability timer");
                 }
-
-                previousLocations.Clear();
-                foreach (var currentLocation in currentLocations)
-                {
-                    previousLocations[currentLocation.Key] = currentLocation.Value;
-                }
-                currentLocations.Clear();
             }
         }
 
-        private static void GetWindowLocations(Dictionary<IntPtr, RECT> placements, IEnumerable<SystemWindow> windows)
+        /// <summary>
+        /// Verifies that the display subsystem is ready by checking display configuration stability
+        /// </summary>
+        private static async Task<bool> IsDisplaySubsystemReady(CancellationToken cancellationToken)
         {
-            placements.Clear();
-            foreach (var window in windows)
+            try
             {
-                placements[window.HWnd] = window.Position;
-            }
-        }
+                var displays = Display.GetDisplays();
+                if (displays.Count <= 1)
+                {
+                    return true; // Single monitor is always ready quickly
+                }
 
-        private static bool DoLocationsMatch(Dictionary<IntPtr, RECT> previous, Dictionary<IntPtr, RECT> current)
-        {
-            // If we have no previous locations, consider it a match to start the process
-            if (previous.Count == 0)
+                Log.Write("🔍 DISPLAY CONFIGURATION CHECK - Verifying display configuration stability...");
+
+                // Check display configuration stability over a short period
+                var initialDisplays = Display.GetDisplays();
+                await Task.Delay(500, cancellationToken); // Wait 500ms
+                var secondDisplays = Display.GetDisplays();
+
+                // Compare display configurations
+                if (!AreDisplayConfigurationsEqual(initialDisplays, secondDisplays))
+                {
+                    Log.Write("⏳ DISPLAY CONFIG UNSTABLE - Display configuration still changing");
+                    return false;
+                }
+
+                // Additional check: Verify all displays have valid work areas
+                bool allDisplaysValid = secondDisplays.All(d =>
+                    d.ScreenWidth > 0 && d.ScreenHeight > 0 &&
+                    !string.IsNullOrEmpty(d.DeviceName));
+
+                if (!allDisplaysValid)
+                {
+                    Log.Write("⏳ DISPLAY INVALID - Some displays not properly initialized");
+                    return false;
+                }
+
+                // For multi-monitor setups, ensure we can enumerate windows properly
+                // This is a better indicator than taskbars since it tests the actual windowing system
+                try
+                {
+                    var testWindows = SystemWindow.AllToplevelWindows.Take(5).ToList();
+                    if (testWindows.Count == 0)
+                    {
+                        Log.Write("⏳ WINDOW ENUM FAILED - Cannot enumerate windows, system not ready");
+                        return false;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Log.Write("⏳ WINDOW ENUM ERROR - Window enumeration failed: {0}", ex.Message);
+                    return false;
+                }
+
+                Log.Write("✅ DISPLAY SUBSYSTEM READY - {0} displays stable and windowing system operational", displays.Count);
                 return true;
-
-            // For DisplayPort setups, be more tolerant of missing windows during switches
-            bool isDisplayPortSetup = IsDisplayPortSetup();
-            int matchingWindows = 0;
-            int totalRelevantWindows = 0;
-            int changedWindowCount = 0;
-            
-            // Set an acceptable threshold for changed windows before considering full instability
-            // For better efficiency when just a few windows are moving
-            int maxChangedWindowsAllowed = isDisplayPortSetup ? 2 : 1;
-
-            foreach (KeyValuePair<IntPtr, RECT> prevPlacement in previous)
+            }
+            catch (Exception ex)
             {
-                totalRelevantWindows++;
-                
-                if (current.ContainsKey(prevPlacement.Key))
+                Log.Write("⚠️ Error checking display subsystem readiness: {0}", ex.Message);
+                return true; // Assume ready if we can't check
+            }
+        }
+
+        /// <summary>
+        /// Compare two display configurations for equality
+        /// </summary>
+        private static bool AreDisplayConfigurationsEqual(List<Display> config1, List<Display> config2)
+        {
+            if (config1.Count != config2.Count)
+                return false;
+
+            // Sort both lists by device name for consistent comparison
+            var sorted1 = config1.OrderBy(d => d.DeviceName).ToList();
+            var sorted2 = config2.OrderBy(d => d.DeviceName).ToList();
+
+            for (int i = 0; i < sorted1.Count; i++)
+            {
+                var d1 = sorted1[i];
+                var d2 = sorted2[i];
+
+                if (d1.DeviceName != d2.DeviceName ||
+                    d1.Left != d2.Left ||
+                    d1.Top != d2.Top ||
+                    d1.ScreenWidth != d2.ScreenWidth ||
+                    d1.ScreenHeight != d2.ScreenHeight ||
+                    d1.Flags != d2.Flags)
                 {
-                    var currentPlacement = current[prevPlacement.Key];
-                    if (currentPlacement.Equals(prevPlacement.Value))
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// Efficient window position tracking with minimal allocations
+        /// </summary>
+        private class WindowPositionTracker
+        {
+            private Dictionary<IntPtr, WindowState> _previousStates = new();
+            private Dictionary<IntPtr, WindowState> _currentStates = new();
+
+            private struct WindowState
+            {
+                public RECT Position;
+                public int ZOrder; // To detect Z-order changes (bringing to front)
+
+                public WindowState(RECT position, int zOrder)
+                {
+                    Position = position;
+                    ZOrder = zOrder;
+                }
+
+                public bool Equals(WindowState other)
+                {
+                    // Only consider position changes as "real" changes
+                    // Z-order changes (focus) should not trigger layout capture
+                    return Position.Equals(other.Position);
+                }
+            }
+
+            public async Task CaptureCurrentStateAsync()
+            {
+                await Task.Run(() =>
+                {
+                    _previousStates.Clear();
+                    var windows = WindowHelper.CaptureWindowsOfInterest().ToList();
+
+                    for (int i = 0; i < windows.Count; i++)
                     {
-                        matchingWindows++;
+                        var window = windows[i];
+                        _previousStates[window.HWnd] = new WindowState(window.Position, i);
+                    }
+                });
+            }
+
+            public async Task<bool> HasChangesAsync()
+            {
+                return await Task.Run(() =>
+                {
+                    _currentStates.Clear();
+                    var windows = WindowHelper.CaptureWindowsOfInterest().ToList();
+
+                    for (int i = 0; i < windows.Count; i++)
+                    {
+                        var window = windows[i];
+                        _currentStates[window.HWnd] = new WindowState(window.Position, i);
+                    }
+
+                    bool hasChanges = !AreStatesEqual(_previousStates, _currentStates);
+
+                    // Filter out focus-only changes (Phase 7 from improvements)
+                    if (hasChanges)
+                    {
+                        hasChanges = HasRealPositionChanges(_previousStates, _currentStates);
+                    }
+
+                    // Enhanced debugging to understand what's changing (only for real changes)
+                    if (hasChanges)
+                    {
+                        Log.Write("🔍 REAL WINDOW CHANGES DETECTED:");
+                        LogWindowChanges(_previousStates, _currentStates);
+                    }
+
+                    if (!hasChanges)
+                    {
+                        // Swap dictionaries to avoid reallocation
+                        (_previousStates, _currentStates) = (_currentStates, _previousStates);
                     }
                     else
                     {
-                        // Count changed windows
-                        changedWindowCount++;
-                        
-                        // Log which windows are still moving to help debug stability issues
-                        Log.Write("Window {0} position changed: prev({1},{2},{3},{4}) -> cur({5},{6},{7},{8})", 
-                            prevPlacement.Key,
-                            prevPlacement.Value.Left, prevPlacement.Value.Top, 
-                            prevPlacement.Value.Width, prevPlacement.Value.Height,
-                            currentPlacement.Left, currentPlacement.Top,
-                            currentPlacement.Width, currentPlacement.Height);
+                        // Copy current to previous for next iteration
+                        _previousStates.Clear();
+                        foreach (var kvp in _currentStates)
+                        {
+                            _previousStates[kvp.Key] = kvp.Value;
+                        }
                     }
-                }
-                else
+
+                    return hasChanges;
+                });
+            }
+
+            private static bool AreStatesEqual(
+                Dictionary<IntPtr, WindowState> previous,
+                Dictionary<IntPtr, WindowState> current)
+            {
+                if (previous.Count != current.Count) return false;
+
+                foreach (var kvp in previous)
                 {
-                    // Any missing window means instability in normal window operations
-                    // Different handling for display changes is managed by the PersistentWindowProcessor class
-                    if (isDisplayPortSetup)
+                    if (!current.TryGetValue(kvp.Key, out var currentState) ||
+                        !currentState.Equals(kvp.Value))
                     {
-                        Log.Write("Window {0} missing during possible DisplayPort transition", prevPlacement.Key);
+                        return false;
                     }
-                    else
-                    {
-                        Log.Write("Window {0} missing, considering unstable", prevPlacement.Key);
-                    }
-                    changedWindowCount++;
                 }
-            }
-            
-            // Only consider windows stable if ALL windows are in the correct position
-            // During normal operation (not display changes), we want accurate capture
-            if (changedWindowCount > 0)
-            {
-                Log.Write("{0} out of {1} windows changed - windows not yet stable", 
-                    changedWindowCount, totalRelevantWindows);
-                return false; // Return unstable until all windows stop moving
+
+                return true;
             }
 
-            // For DisplayPort setups, consider it stable if at least 90% of windows are in the right place
-            if (isDisplayPortSetup && totalRelevantWindows > 0)
+            private static bool HasRealPositionChanges(
+                Dictionary<IntPtr, WindowState> previous,
+                Dictionary<IntPtr, WindowState> current)
             {
-                double stabilityRatio = (double)matchingWindows / totalRelevantWindows;
-                bool isStable = stabilityRatio >= 0.9; // Increased from 0.8 for more reliability
-                Log.Write("DisplayPort stability check: {0}/{1} windows stable ({2:P1}), threshold met: {3}", 
-                    matchingWindows, totalRelevantWindows, stabilityRatio, isStable);
-                return isStable;
+                foreach (var kvp in previous)
+                {
+                    if (!current.TryGetValue(kvp.Key, out var currentState))
+                    {
+                        // Window was removed
+                        return true;
+                    }
+
+                    if (!currentState.Equals(kvp.Value))
+                    {
+                        // Position or size has changed
+                        return true;
+                    }
+                }
+
+                return false;
             }
 
-            // For non-DisplayPort setups, require exact matches for full stability
-            // but allow for isolated window movements without declaring everything unstable
-            bool allMatch = matchingWindows == totalRelevantWindows;
-            Log.Write("Standard stability check: {0}/{1} windows stable, all match: {2}", 
-                matchingWindows, totalRelevantWindows, allMatch);
-            return allMatch;
+            private static void LogWindowChanges(
+                Dictionary<IntPtr, WindowState> previous,
+                Dictionary<IntPtr, WindowState> current)
+            {
+                // Check for new/removed windows
+                var previousHandles = previous.Keys.ToHashSet();
+                var currentHandles = current.Keys.ToHashSet();
+
+                var newWindows = currentHandles.Except(previousHandles).ToList();
+                var removedWindows = previousHandles.Except(currentHandles).ToList();
+                var commonWindows = currentHandles.Intersect(previousHandles).ToList();
+
+                if (newWindows.Any())
+                {
+                    Log.Write($"  📌 NEW WINDOWS ({newWindows.Count}):");
+                    foreach (var handle in newWindows.Take(5)) // Limit to 5 to avoid spam
+                    {
+                        try
+                        {
+                            var window = new SystemWindow(handle);
+                            Log.Write($"    + {handle}: '{window.Title}' (Class: {window.ClassName})");
+                        }
+                        catch { Log.Write($"    + {handle}: <unable to get info>"); }
+                    }
+                }
+
+                if (removedWindows.Any())
+                {
+                    Log.Write($"  📌 REMOVED WINDOWS ({removedWindows.Count}):");
+                    foreach (var handle in removedWindows.Take(5))
+                    {
+                        Log.Write($"    - {handle}");
+                    }
+                }
+
+                // Check for moved/resized windows (ignoring Z-order changes)
+                var movedWindows = new List<string>();
+
+                foreach (var handle in commonWindows)
+                {
+                    var prevState = previous[handle];
+                    var currState = current[handle];
+
+                    bool positionChanged = !prevState.Position.Equals(currState.Position);
+
+                    if (positionChanged)
+                    {
+                        try
+                        {
+                            var window = new SystemWindow(handle);
+                            var moveType = "";
+                            if (prevState.Position.Left != currState.Position.Left || prevState.Position.Top != currState.Position.Top)
+                                moveType += "MOVED ";
+                            if (prevState.Position.Width != currState.Position.Width || prevState.Position.Height != currState.Position.Height)
+                                moveType += "RESIZED ";
+
+                            movedWindows.Add($"    ~ {handle}: '{window.Title}' {moveType}");
+                            movedWindows.Add($"      FROM: {prevState.Position.Left},{prevState.Position.Top} {prevState.Position.Width}x{prevState.Position.Height}");
+                            movedWindows.Add($"      TO:   {currState.Position.Left},{currState.Position.Top} {currState.Position.Width}x{currState.Position.Height}");
+                        }
+                        catch
+                        {
+                            movedWindows.Add($"    ~ {handle}: <position changed but can't get window info>");
+                        }
+                    }
+                }
+
+                if (movedWindows.Any())
+                {
+                    Log.Write($"  📌 MOVED/RESIZED WINDOWS ({movedWindows.Count / 3}):");
+                    foreach (var line in movedWindows.Take(15)) // Limit output
+                    {
+                        Log.Write(line);
+                    }
+                }
+
+                // Summary
+                Log.Write($"  📊 SUMMARY: {newWindows.Count} new, {removedWindows.Count} removed, {movedWindows.Count / 3} moved/resized");
+            }
         }
 
         public static bool IsDisplayPortSetupPublic()
@@ -201,14 +396,14 @@ namespace WindowMagic.Common
                 // Simplified DisplayPort detection with better heuristics
                 var displays = Display.GetDisplays();
                 int totalDisplays = displays.Count;
-                
+
                 // Quick path: if we have 3+ displays, assume modern setup that benefits from DisplayPort timing
                 if (totalDisplays >= 3)
                 {
                     Log.Write("Multi-monitor setup detected ({0} displays), using DisplayPort-optimized timing", totalDisplays);
                     return true;
                 }
-                
+
                 // Check device names for DisplayPort indicators (only for 2 display setups)
                 if (totalDisplays == 2)
                 {
@@ -225,7 +420,7 @@ namespace WindowMagic.Common
                         }
                     }
                 }
-                
+
                 // Default to fast timing for single monitor or undetected setups
                 Log.Write("Standard display setup detected ({0} displays), using fast timing", totalDisplays);
                 return false;
@@ -236,6 +431,5 @@ namespace WindowMagic.Common
                 return false; // Default to standard timing if detection fails
             }
         }
-
     }
 }

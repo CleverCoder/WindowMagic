@@ -2,7 +2,29 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Debug WindowMagic (SystrayShell)",
+      "name": "Debug WindowMagic (File + Debug Console Logging)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build",
+      "program": "${workspaceFolder}/WindowMagic.SystrayShell/bin/Debug/net8.0-windows/WindowMagic.exe",
+      "args": ["--log-to-file", "--debug-console"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "stopAtEntry": false
+    },
+    {
+      "name": "Debug WindowMagic (Memory + Debug Console Logging)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build",
+      "program": "${workspaceFolder}/WindowMagic.SystrayShell/bin/Debug/net8.0-windows/WindowMagic.exe",
+      "args": ["--enable-logging", "--debug-console"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "stopAtEntry": false
+    },
+    {
+      "name": "Debug WindowMagic (Default - Debug Build Auto-Config)",
       "type": "coreclr",
       "request": "launch",
       "preLaunchTask": "build",
@@ -10,29 +32,21 @@
       "args": [],
       "cwd": "${workspaceFolder}",
       "console": "integratedTerminal",
-      "stopAtEntry": false,
-      "env": {
-        "WINDOWMAGIC_LOG_LEVEL": "Debug",
-        "WINDOWMAGIC_LOG_TO_CONSOLE": "true"
-      }
+      "stopAtEntry": false
     },
     {
-      "name": "Debug WindowMagic (Verbose Logging)",
+      "name": "Debug WindowMagic (Silent Mode)",
       "type": "coreclr",
       "request": "launch",
       "preLaunchTask": "build",
       "program": "${workspaceFolder}/WindowMagic.SystrayShell/bin/Debug/net8.0-windows/WindowMagic.exe",
-      "args": ["--verbose"],
+      "args": ["--silent"],
       "cwd": "${workspaceFolder}",
       "console": "integratedTerminal",
-      "stopAtEntry": false,
-      "env": {
-        "WINDOWMAGIC_LOG_LEVEL": "Trace",
-        "WINDOWMAGIC_LOG_TO_CONSOLE": "true"
-      }
+      "stopAtEntry": false
     },
     {
-      "name": "Release WindowMagic",
+      "name": "Release WindowMagic (Default - No Logging)",
       "type": "coreclr",
       "request": "launch",
       "preLaunchTask": "build-release",

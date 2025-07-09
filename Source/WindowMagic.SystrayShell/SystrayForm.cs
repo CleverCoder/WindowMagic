@@ -15,7 +15,6 @@ namespace WindowMagic.SystrayShell
         {
             this.pwp = pwp;
             InitializeComponent();
-            UpdateLogLevelMenuChecks();
 
             // Add left-click handler to show context menu
             this.notifyIconMain.MouseClick += NotifyIconMain_MouseClick;
@@ -67,44 +66,6 @@ namespace WindowMagic.SystrayShell
                     "Failed to capture layout: " + ex.Message,
                     ToolTipIcon.Error);
             }
-        }
-
-        private void LogLevelErrorToolStripMenuItemClickHandler(object sender, EventArgs e)
-        {
-            Log.LoggingEnabled = !Log.LoggingEnabled;
-            UpdateLogLevelMenuChecks();
-            Log.Write("Logging {0}", Log.LoggingEnabled ? "enabled" : "disabled");
-        }
-
-        private void LogLevelInfoToolStripMenuItemClickHandler(object sender, EventArgs e)
-        {
-            Log.LoggingEnabled = !Log.LoggingEnabled;
-            UpdateLogLevelMenuChecks();
-            Log.Write("Logging {0}", Log.LoggingEnabled ? "enabled" : "disabled");
-        }
-
-        private void LogLevelTraceToolStripMenuItemClickHandler(object sender, EventArgs e)
-        {
-            Log.LoggingEnabled = !Log.LoggingEnabled;
-            UpdateLogLevelMenuChecks();
-            Log.Write("Logging {0}", Log.LoggingEnabled ? "enabled" : "disabled");
-        }
-
-        private void LogLevelDebugToolStripMenuItemClickHandler(object sender, EventArgs e)
-        {
-            Log.LoggingEnabled = !Log.LoggingEnabled;
-            UpdateLogLevelMenuChecks();
-            Log.Write("Logging {0}", Log.LoggingEnabled ? "enabled" : "disabled");
-        }
-
-        private void UpdateLogLevelMenuChecks()
-        {
-            // For now, just reflect the logging enabled state
-            bool enabled = Log.LoggingEnabled;
-            logLevelErrorToolStripMenuItem.Checked = enabled;
-            logLevelInfoToolStripMenuItem.Checked = enabled;
-            logLevelTraceToolStripMenuItem.Checked = enabled;
-            logLevelDebugToolStripMenuItem.Checked = enabled;
         }
 
         private void ExitToolStripMenuItemClickHandler(object sender, EventArgs e)

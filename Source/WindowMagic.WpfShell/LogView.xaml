@@ -4,68 +4,43 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              mc:Ignorable="d"
-             Unloaded="UserControl_Unloaded">
+             d:DesignHeight="450" d:DesignWidth="800">
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
-            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- Log Controls -->
-        <Border Grid.Row="0" Background="#F8F8F8" BorderBrush="#E0E0E0" BorderThickness="1" 
-                CornerRadius="3" Margin="0,0,0,5">
-            <StackPanel Orientation="Horizontal" Margin="10,8">
-                <CheckBox Content="Enable Logging" VerticalAlignment="Center" Margin="0,0,20,0"
-                          IsChecked="{Binding LoggingEnabled}" />
-                <Button Content="Clear Log" Margin="0,0,15,0" Padding="8,3" Command="{Binding ClearLogCommand}"/>
-                <Button Content="Test Log" Margin="0,0,15,0" Padding="8,3" Click="TestLogButton_Click"/>
-                <CheckBox Content="Auto-scroll to bottom" VerticalAlignment="Center" IsChecked="{Binding AutoScroll}"/>
-            </StackPanel>
-        </Border>
+        <!-- Top Controls -->
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="5">
+            <CheckBox x:Name="EnableLoggingCheckBox"
+                      Content="Enable Logging"
+                      IsChecked="{Binding IsLoggingEnabled}"
+                      Margin="0,0,10,0"/>
+            <Button x:Name="ClearLogsButton"
+                    Content="Clear"
+                    Click="ClearLogsButton_Click"
+                    Margin="0,0,10,0"/>
+            <Button x:Name="CopyToClipboardButton"
+                    Content="Copy to Clipboard"
+                    Click="CopyToClipboardButton_Click"/>
+        </StackPanel>
 
-        <!-- Log Display -->
-        <Border Grid.Row="1" BorderBrush="#D0D0D0" BorderThickness="1" CornerRadius="3">
-            <ListBox x:Name="logListBox" ItemsSource="{Binding LogEntries}" 
-                     ScrollViewer.VerticalScrollBarVisibility="Auto" 
-                     ScrollViewer.HorizontalScrollBarVisibility="Auto"
-                     FontFamily="Consolas, 'Courier New', monospace" FontSize="11" 
-                     Background="#FDFDFD" BorderThickness="0"
-                     VirtualizingPanel.IsVirtualizing="True"
-                     VirtualizingPanel.VirtualizationMode="Recycling">
-                <ListBox.ItemTemplate>
-                    <DataTemplate>
-                        <TextBlock Text="{Binding}" TextWrapping="NoWrap" Margin="2,1"
-                                   FontFamily="Consolas, 'Courier New', monospace"/>
-                    </DataTemplate>
-                </ListBox.ItemTemplate>
-                <ListBox.ItemContainerStyle>
-                    <Style TargetType="ListBoxItem">
-                        <Setter Property="Padding" Value="2,1"/>
-                        <Setter Property="Margin" Value="0"/>
-                        <Style.Triggers>
-                            <Trigger Property="IsSelected" Value="True">
-                                <Setter Property="Background" Value="#E3F2FD"/>
-                            </Trigger>
-                        </Style.Triggers>
-                    </Style>
-                </ListBox.ItemContainerStyle>
-            </ListBox>
-        </Border>
-
-        <!-- Status Bar -->
-        <Border Grid.Row="2" Background="#F0F0F0" BorderBrush="#E0E0E0" 
-                BorderThickness="1" CornerRadius="3" Margin="0,5,0,0">
-            <Grid Height="25">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="{Binding StatusText}" 
-                           VerticalAlignment="Center" Margin="8,0"/>
-                <TextBlock Grid.Column="1" Text="{Binding LogCount, StringFormat='Entries: {0:N0}'}" 
-                           VerticalAlignment="Center" Margin="0,0,8,0" FontWeight="SemiBold"/>
-            </Grid>
-        </Border>
+        <!-- Log Entries List -->
+        <ListBox Grid.Row="1"
+                 x:Name="LogEntriesListBox"
+                 ItemsSource="{Binding LogEntries}"
+                 Margin="5"
+                 FontFamily="Consolas"
+                 FontSize="11"
+                 ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                 ScrollViewer.VerticalScrollBarVisibility="Auto"
+                 ScrollViewer.CanContentScroll="True">
+            <ListBox.ItemContainerStyle>
+                <Style TargetType="ListBoxItem">
+                    <Setter Property="Padding" Value="2"/>
+                </Style>
+            </ListBox.ItemContainerStyle>
+        </ListBox>
     </Grid>
 </UserControl>

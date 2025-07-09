@@ -42,13 +42,7 @@ namespace WindowMagic.SystrayShell
             this.contextMenuStripSysTray = new System.Windows.Forms.ContextMenuStrip(this.components);
             this.captureLayoutToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.diagnosticsToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
-            this.logLevelToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
-            this.logLevelErrorToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
-            this.logLevelInfoToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
-            this.logLevelTraceToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
-            this.logLevelDebugToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.toolStripMenuItem1 = new System.Windows.Forms.ToolStripSeparator();
-            this.toolStripMenuItem2 = new System.Windows.Forms.ToolStripSeparator();
             this.exitToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.contextMenuStripSysTray.SuspendLayout();
             this.SuspendLayout();
@@ -66,8 +60,6 @@ namespace WindowMagic.SystrayShell
             this.captureLayoutToolStripMenuItem,
             this.diagnosticsToolStripMenuItem,
             this.toolStripMenuItem1,
-            this.logLevelToolStripMenuItem,
-            this.toolStripMenuItem2,
             this.exitToolStripMenuItem});
             this.contextMenuStripSysTray.Name = "contextMenuStripSysTray";
             this.contextMenuStripSysTray.Size = new System.Drawing.Size(181, 120);
@@ -86,55 +78,11 @@ namespace WindowMagic.SystrayShell
             this.diagnosticsToolStripMenuItem.Text = "&Log Window";
             this.diagnosticsToolStripMenuItem.Click += new System.EventHandler(this.LogToolStripMenuItemClickHandler);
             //
-            // logLevelToolStripMenuItem
-            //
-            this.logLevelToolStripMenuItem.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
-            this.logLevelErrorToolStripMenuItem,
-            this.logLevelInfoToolStripMenuItem,
-            this.logLevelTraceToolStripMenuItem,
-            this.logLevelDebugToolStripMenuItem});
-            this.logLevelToolStripMenuItem.Name = "logLevelToolStripMenuItem";
-            this.logLevelToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
-            this.logLevelToolStripMenuItem.Text = "&Log Level";
-            //
-            // logLevelErrorToolStripMenuItem
-            //
-            this.logLevelErrorToolStripMenuItem.Name = "logLevelErrorToolStripMenuItem";
-            this.logLevelErrorToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
-            this.logLevelErrorToolStripMenuItem.Text = "&Error Only";
-            this.logLevelErrorToolStripMenuItem.Click += new System.EventHandler(this.LogLevelErrorToolStripMenuItemClickHandler);
-            //
-            // logLevelInfoToolStripMenuItem
-            //
-            this.logLevelInfoToolStripMenuItem.Checked = true;
-            this.logLevelInfoToolStripMenuItem.Name = "logLevelInfoToolStripMenuItem";
-            this.logLevelInfoToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
-            this.logLevelInfoToolStripMenuItem.Text = "&Info";
-            this.logLevelInfoToolStripMenuItem.Click += new System.EventHandler(this.LogLevelInfoToolStripMenuItemClickHandler);
-            //
-            // logLevelTraceToolStripMenuItem
-            //
-            this.logLevelTraceToolStripMenuItem.Name = "logLevelTraceToolStripMenuItem";
-            this.logLevelTraceToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
-            this.logLevelTraceToolStripMenuItem.Text = "&Trace";
-            this.logLevelTraceToolStripMenuItem.Click += new System.EventHandler(this.LogLevelTraceToolStripMenuItemClickHandler);
-            //
-            // logLevelDebugToolStripMenuItem
-            //
-            this.logLevelDebugToolStripMenuItem.Name = "logLevelDebugToolStripMenuItem";
-            this.logLevelDebugToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
-            this.logLevelDebugToolStripMenuItem.Text = "&Debug";
-            this.logLevelDebugToolStripMenuItem.Click += new System.EventHandler(this.LogLevelDebugToolStripMenuItemClickHandler);
-            //
             // toolStripMenuItem1
             //
             this.toolStripMenuItem1.Name = "toolStripMenuItem1";
             this.toolStripMenuItem1.Size = new System.Drawing.Size(177, 6);
-            //
-            // toolStripMenuItem2
-            //
-            this.toolStripMenuItem2.Name = "toolStripMenuItem2";
-            this.toolStripMenuItem2.Size = new System.Drawing.Size(177, 6);
+
             //
             // exitToolStripMenuItem
             //
@@ -166,12 +114,6 @@ namespace WindowMagic.SystrayShell
         private System.Windows.Forms.ToolStripMenuItem captureLayoutToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem diagnosticsToolStripMenuItem;
         private System.Windows.Forms.ToolStripSeparator toolStripMenuItem1;
-        private System.Windows.Forms.ToolStripMenuItem logLevelToolStripMenuItem;
-        private System.Windows.Forms.ToolStripMenuItem logLevelErrorToolStripMenuItem;
-        private System.Windows.Forms.ToolStripMenuItem logLevelInfoToolStripMenuItem;
-        private System.Windows.Forms.ToolStripMenuItem logLevelTraceToolStripMenuItem;
-        private System.Windows.Forms.ToolStripMenuItem logLevelDebugToolStripMenuItem;
-        private System.Windows.Forms.ToolStripSeparator toolStripMenuItem2;
         private System.Windows.Forms.ToolStripMenuItem exitToolStripMenuItem;
     }
 }

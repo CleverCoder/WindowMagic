@@ -13,9 +13,23 @@ namespace WindowMagic.Common
         {
             try
             {
-                var metrics = DesktopDisplayMetrics.AcquireMetrics();
+                var metrics = DesktopDisplayMetrics.Capture();
                 Log.Write("=== Current Display Configuration ===");
-                Log.Write("Display Key: {0}", metrics.Key);
+                Log.Write("Coordinate-based Key: {0}", metrics.Key);
+                
+                // Test the new stable display key
+                var stableKey = DesktopDisplayMetrics.BuildStableDisplayKey();
+                if (stableKey != null)
+                {
+                    Log.Write("🔑 Stable Display Key: {0}", stableKey);
+                    Log.Write("🔍 Key comparison - Coordinate vs Stable: {0}", 
+                        metrics.Key == stableKey ? "IDENTICAL" : "DIFFERENT");
+                }
+                else
+                {
+                    Log.Write("⚠️ Stable display key generation failed, using coordinate-based key");
+                }
+                
                 Log.Write("Number of Displays: {0}", metrics.NumberOfDisplays);
                 
                 var displays = Display.GetDisplays();

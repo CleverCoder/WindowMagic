@@ -149,8 +149,20 @@ namespace WindowMagic.Common.WinApiBridge
             [DllImport("user32.dll")]
             public static extern IntPtr GetParent(IntPtr hWnd);
 
-            [DllImport("user32.dll", SetLastError = true)]
-            public static extern bool GetWindowInfo(IntPtr hwnd, ref WindowInfo pwi);
+            [DllImport("user32.dll")]
+            public static extern IntPtr GetWindow(IntPtr hWnd, uint uCmd);
+
+            [DllImport("user32.dll")]
+            public static extern long GetWindowLong(IntPtr hWnd, int nIndex);
+
+            [DllImport("user32.dll")]
+            public static extern bool IsWindowEnabled(IntPtr hWnd);
+
+            [DllImport("user32.dll")]
+            public static extern bool IsIconic(IntPtr hWnd);
+
+            [DllImport("user32.dll")]
+            public static extern bool IsZoomed(IntPtr hWnd);
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -166,6 +178,78 @@ namespace WindowMagic.Common.WinApiBridge
             public uint BorderY;
             public ushort AtomWindowType;
             public ushort CreatorVersion;
+        }
+
+        // Window style constants
+        public const int GWL_STYLE = -16;
+        public const int GWL_EXSTYLE = -20;
+        
+        // Window styles
+        public const long WS_VISIBLE = 0x10000000L;
+        public const long WS_MINIMIZE = 0x20000000L;
+        public const long WS_CHILD = 0x40000000L;
+        public const long WS_POPUP = 0x80000000L;
+        
+        // Extended window styles
+        public const long WS_EX_TOOLWINDOW = 0x00000080L;
+        public const long WS_EX_APPWINDOW = 0x00040000L;
+        public const long WS_EX_NOACTIVATE = 0x08000000L;
+
+        // Additional properties for better window identification
+        public long WindowStyle
+        {
+            get { return NativeMethods.GetWindowLong(hwnd, GWL_STYLE); }
+        }
+
+        public long ExtendedWindowStyle
+        {
+            get { return NativeMethods.GetWindowLong(hwnd, GWL_EXSTYLE); }
+        }
+
+        public bool IsEnabled
+        {
+            get { return NativeMethods.IsWindowEnabled(hwnd); }
+        }
+
+        public bool IsMinimized
+        {
+            get { return NativeMethods.IsIconic(hwnd); }
+        }
+
+        public bool IsMaximized
+        {
+            get { return NativeMethods.IsZoomed(hwnd); }
+        }
+
+        public bool IsChildWindow
+        {
+            get { return (WindowStyle & WS_CHILD) != 0; }
+        }
+
+        public bool IsToolWindow
+        {
+            get { return (ExtendedWindowStyle & WS_EX_TOOLWINDOW) != 0; }
+        }
+
+        public bool IsAppWindow
+        {
+            get { return (ExtendedWindowStyle & WS_EX_APPWINDOW) != 0; }
+        }
+
+        public bool IsNoActivate
+        {
+            get { return (ExtendedWindowStyle & WS_EX_NOACTIVATE) != 0; }
+        }
+
+        public bool HasTaskbarButton
+        {
+            get
+            {
+                // Window should appear in taskbar if:
+                // 1. It's not a tool window AND
+                // 2. Either it's explicitly marked as app window OR it has no parent
+                return !IsToolWindow && (IsAppWindow || Parent == null);
+            }
         }
     }
 }
