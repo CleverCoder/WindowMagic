@@ -6,6 +6,9 @@
         Title="WindowMagic - Log Viewer" Height="600" Width="800" MinHeight="400" MinWidth="600"
         DataContext="{Binding RelativeSource={RelativeSource Self}}"
         WindowStartupLocation="CenterScreen"
+        WindowStyle="SingleBorderWindow"
+        AllowsTransparency="False"
+        ResizeMode="CanResize"
         >
     <Grid>
         <Grid.RowDefinitions>
@@ -13,40 +16,51 @@
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
-        
+
         <!-- Top Controls -->
-        <Grid Grid.Row="0" Margin="5,5,5,5" Background="#F8F8F8">
+        <Grid Grid.Row="0" Background="#F8F8F8" Margin="0,5,0,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*" MinWidth="20"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto" MinWidth="90"/>
             </Grid.ColumnDefinitions>
-            
-            <Button x:Name="CaptureButton" Grid.Column="0" Content="Capture Layout" 
+
+            <Button x:Name="CaptureButton" Grid.Column="0" Content="Capture Layout"
                     Height="32" Margin="5" Padding="15,5" Click="CaptureButton_Click"
                     ToolTip="Manually capture current window positions"/>
-            
+
+            <Button x:Name="ClearLogsButton" Grid.Column="1" Content="Clear Logs"
+                    Height="32" Margin="5" Padding="15,5" Click="ClearLogsButton_Click"
+                    ToolTip="Clear all log entries"/>
+
+            <Button x:Name="CopyLogsButton" Grid.Column="2" Content="Copy Logs to Clipboard"
+                    Height="32" Margin="5" Padding="15,5" Click="CopyLogsButton_Click"
+                    ToolTip="Copy all visible log entries to clipboard"/>
+
             <!-- Spacer -->
-            <Grid Grid.Column="1"/>
-            
-            <TextBlock Grid.Column="2" Text="Log Level:" 
+            <Grid Grid.Column="3"/>
+
+            <TextBlock Grid.Column="4" Text="Log Level:"
                        VerticalAlignment="Center" Margin="5,0" FontWeight="SemiBold"/>
-            
-            <ComboBox Grid.Column="3" x:Name="LogLevelComboBox"
+
+            <ComboBox Grid.Column="5" x:Name="LogLevelComboBox"
                       SelectedValue="{Binding CurrentLogLevel, Mode=TwoWay}"
                       SelectedValuePath="Tag"
-                      Width="80" Height="28" Margin="5"
+                      MinWidth="80" MaxWidth="100" Height="28" Margin="5"
+                      HorizontalAlignment="Right"
                       ToolTip="Select logging level: Off (no logs), Info (basic), Debug (detailed)">
                 <ComboBoxItem Content="Off" Tag="Off"/>
                 <ComboBoxItem Content="Info" Tag="Info"/>
                 <ComboBoxItem Content="Debug" Tag="Debug"/>
             </ComboBox>
         </Grid>
-        
+
         <!-- Log Viewer -->
-        <local:LogView Grid.Row="1" />
-        
+        <local:LogView x:Name="LogViewControl" Grid.Row="1" />
+
         <!-- Status Bar -->
         <StatusBar Grid.Row="2" Background="#F0F0F0" Height="25">
             <StatusBarItem>

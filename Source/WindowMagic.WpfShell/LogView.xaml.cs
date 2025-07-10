@@ -49,16 +49,6 @@ namespace WindowMagic.WpfShell
             }
         }
 
-        private void ClearLogsButton_Click(object sender, RoutedEventArgs e)
-        {
-            _viewModel?.ClearLog();
-        }
-
-        private void CopyToClipboardButton_Click(object sender, RoutedEventArgs e)
-        {
-            _viewModel?.CopyLogsToClipboard();
-        }
-
         public void Dispose()
         {
             Dispose(true);

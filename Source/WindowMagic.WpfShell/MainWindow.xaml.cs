@@ -97,5 +97,23 @@ namespace WindowMagic.WpfShell
             this.Pwp.ForceCaptureLayout();
             Log.Write("Layout captured manually");
         }
+
+        private void ClearLogsButton_Click(object sender, RoutedEventArgs e)
+        {
+            // Access LogView directly by name
+            if (LogViewControl?.DataContext is LogViewModel viewModel)
+            {
+                viewModel.ClearLog();
+            }
+        }
+
+        private void CopyLogsButton_Click(object sender, RoutedEventArgs e)
+        {
+            // Access LogView directly by name
+            if (LogViewControl?.DataContext is LogViewModel viewModel)
+            {
+                viewModel.CopyLogsToClipboard();
+            }
+        }
     }
 }
