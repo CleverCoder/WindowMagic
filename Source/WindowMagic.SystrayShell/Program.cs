@@ -43,9 +43,9 @@ namespace WindowMagic.SystrayShell
             }
 #endif
 
-            Log.Write("WindowMagic starting up...");
-            Log.Write("Debug message: Application initialization");
-            Log.Write("Trace message: Detailed startup information");
+            Log.Info("WindowMagic starting up...");
+            Log.Debug("Debug message: Application initialization");
+            Log.Debug("Trace message: Detailed startup information");
 
             using (PersistentWindowProcessor pwp = new PersistentWindowProcessor())
             {
@@ -59,14 +59,14 @@ namespace WindowMagic.SystrayShell
                 }
             }
 
-            Log.Write("WindowMagic shutting down.");
-            Log.Write("Debug message: Application shutdown complete");
+            Log.Info("WindowMagic shutting down.");
+            Log.Debug("Debug message: Application shutdown complete");
             }
             catch (Exception ex)
             {
                 try
                 {
-                    Log.Write("💥 FATAL ERROR in Main: {0}", ex);
+                    Log.Info("💥 FATAL ERROR in Main: {0}", ex);
                     MessageBox.Show($"A fatal error occurred in WindowMagic:\n\n{ex.Message}\n\nCheck the log files for more details.", 
                         "WindowMagic Fatal Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
@@ -83,7 +83,7 @@ namespace WindowMagic.SystrayShell
         {
             try
             {
-                Log.Write("💥 THREAD EXCEPTION: {0}", e.Exception);
+                Log.Info("💥 THREAD EXCEPTION: {0}", e.Exception);
                 MessageBox.Show($"An unhandled thread exception occurred:\n\n{e.Exception.Message}\n\nThe application will continue running.", 
                     "WindowMagic Thread Exception", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
@@ -97,7 +97,7 @@ namespace WindowMagic.SystrayShell
         {
             try
             {
-                Log.Write("💥 UNHANDLED EXCEPTION (Terminating: {0}): {1}", e.IsTerminating, e.ExceptionObject);
+                Log.Info("💥 UNHANDLED EXCEPTION (Terminating: {0}): {1}", e.IsTerminating, e.ExceptionObject);
                 if (e.IsTerminating)
                 {
                     MessageBox.Show($"A fatal unhandled exception occurred:\n\n{e.ExceptionObject}\n\nThe application will exit.", 
@@ -116,18 +116,18 @@ namespace WindowMagic.SystrayShell
             LoggingConfig.Instance.ApplyCommandLineArgs(args);
             
             // Log the initialization
-            Log.Write("WindowMagic configuration initialized");
+            Log.Debug("WindowMagic configuration initialized");
             if (LoggingConfig.Instance.EnableInMemoryLogging)
             {
-                Log.Write("In-memory logging enabled");
+                Log.Debug("In-memory logging enabled");
             }
             if (LoggingConfig.Instance.EnableFileLogging)
             {
-                Log.Write("File logging enabled");
+                Log.Debug("File logging enabled");
             }
             if (LoggingConfig.Instance.EnableDebugConsoleLogging)
             {
-                Log.Write("Debug console logging enabled");
+                Log.Debug("Debug console logging enabled");
             }
 
             if (args.Contains("--help") || args.Contains("-h") || args.Contains("/?"))

@@ -45,14 +45,14 @@ namespace WindowMagic.Common
 
         private void OnDisplayChangeMessage(string messageType, uint wParam = 0, string lParam = null)
         {
-            Log.Write("🔄 PHASE 0 - Display hardware message received: {0}", messageType);
+            Log.Debug("🔄 PHASE 0 - Display hardware message received: {0}", messageType);
 
             // Filter WM_SETTINGCHANGE to only accept SPI_SETWORKAREA equivalent
             if (messageType == "WM_SETTINGCHANGE")
             {
                 if (wParam != 0x2F && lParam != "intl") // Not SPI_SETWORKAREA related
                 {
-                    Log.Write("🔄 PHASE 0 - Ignoring non-display WM_SETTINGCHANGE message");
+                    Log.Debug("🔄 PHASE 0 - Ignoring non-display WM_SETTINGCHANGE message");
                     return;
                 }
             }
@@ -62,13 +62,13 @@ namespace WindowMagic.Common
                 _displayChangeInProgress = true;
                 _lastDisplayChangeTime = DateTime.UtcNow;
                 DisplayChangeStarted?.Invoke();
-                Log.Write("🔄 MONITOR RECONFIGURATION - Phase 0 started (hardware message detection)");
+                Log.Info("🔄 MONITOR RECONFIGURATION - Phase 0 started (hardware message detection)");
             }
             else
             {
                 // Reset the quiet period timer - more hardware changes coming
                 _lastDisplayChangeTime = DateTime.UtcNow;
-                Log.Write("🔄 PHASE 0 - Additional hardware change, resetting quiet timer");
+                Log.Debug("🔄 PHASE 0 - Additional hardware change, resetting quiet timer");
             }
 
             // Set timer interval based on display setup
@@ -80,7 +80,7 @@ namespace WindowMagic.Common
             _phase0Timer.Stop();
             _phase0Timer.Start();
 
-            Log.Write("🔄 PHASE 0 - Timer set for {0}ms ({1} setup)", delay,
+            Log.Debug("🔄 PHASE 0 - Timer set for {0}ms ({1} setup)", delay,
                 isDisplayPortSetup ? "DisplayPort" : "Standard");
         }
 
@@ -92,7 +92,7 @@ namespace WindowMagic.Common
                 return;
 
             var delay = _phase0Timer.Interval;
-            Log.Write("✅ PHASE 0 COMPLETE - Display hardware quiet for {0}ms, starting stabilization phases", delay);
+            Log.Info("✅ PHASE 0 COMPLETE - Display hardware quiet for {0}ms, starting stabilization phases", delay);
 
             // Start the comprehensive 5-phase stabilization process
             await RunStabilizationPhasesAsync();
@@ -105,25 +105,25 @@ namespace WindowMagic.Common
 
             try
             {
-                Log.Write("🔄 STABILIZATION - Starting 5-phase stabilization sequence");
+                Log.Info("🔄 STABILIZATION - Starting 5-phase stabilization sequence");
                 
                 // Phase 1: QueryDisplayConfig identical twice
                 try
                 {
                     if (!await WaitForDisplayConfigStableAsync())
                     {
-                        Log.Write("⚠️ PHASE 1 TIMEOUT - Display config did not stabilize");
+                        Log.Debug("⚠️ PHASE 1 TIMEOUT - Display config did not stabilize");
                         timedOut = true;
                     }
                     else if ((DateTime.UtcNow - startTime).TotalMilliseconds > MAX_STABILIZATION_TIMEOUT_MS)
                     {
-                        Log.Write("⚠️ HARD TIMEOUT - Exceeded {0}ms deadline after Phase 1", MAX_STABILIZATION_TIMEOUT_MS);
+                        Log.Info("⚠️ HARD TIMEOUT - Exceeded {0}ms deadline after Phase 1", MAX_STABILIZATION_TIMEOUT_MS);
                         timedOut = true;
                     }
                 }
                 catch (Exception ex)
                 {
-                    Log.Write("❌ PHASE 1 EXCEPTION - Display config check failed: {0}", ex.Message);
+                    Log.Info("❌ PHASE 1 EXCEPTION - Display config check failed: {0}", ex.Message);
                     timedOut = true;
                 }
 
@@ -134,18 +134,18 @@ namespace WindowMagic.Common
                     {
                         if (!await WaitForTaskbarsReadyAsync())
                         {
-                            Log.Write("⚠️ PHASE 2 TIMEOUT - Taskbars did not stabilize");
+                            Log.Debug("⚠️ PHASE 2 TIMEOUT - Taskbars did not stabilize");
                             timedOut = true;
                         }
                         else if ((DateTime.UtcNow - startTime).TotalMilliseconds > MAX_STABILIZATION_TIMEOUT_MS)
                         {
-                            Log.Write("⚠️ HARD TIMEOUT - Exceeded {0}ms deadline after Phase 2", MAX_STABILIZATION_TIMEOUT_MS);
+                            Log.Info("⚠️ HARD TIMEOUT - Exceeded {0}ms deadline after Phase 2", MAX_STABILIZATION_TIMEOUT_MS);
                             timedOut = true;
                         }
                     }
                     catch (Exception ex)
                     {
-                        Log.Write("❌ PHASE 2 EXCEPTION - Taskbar check failed: {0}", ex.Message);
+                        Log.Info("❌ PHASE 2 EXCEPTION - Taskbar check failed: {0}", ex.Message);
                         timedOut = true;
                     }
                 }
@@ -157,18 +157,18 @@ namespace WindowMagic.Common
                     {
                         if (!await WaitForDwmReadyAsync())
                         {
-                            Log.Write("⚠️ PHASE 3 TIMEOUT - DWM did not become ready");
+                            Log.Debug("⚠️ PHASE 3 TIMEOUT - DWM did not become ready");
                             timedOut = true;
                         }
                         else if ((DateTime.UtcNow - startTime).TotalMilliseconds > MAX_STABILIZATION_TIMEOUT_MS)
                         {
-                            Log.Write("⚠️ HARD TIMEOUT - Exceeded {0}ms deadline after Phase 3", MAX_STABILIZATION_TIMEOUT_MS);
+                            Log.Info("⚠️ HARD TIMEOUT - Exceeded {0}ms deadline after Phase 3", MAX_STABILIZATION_TIMEOUT_MS);
                             timedOut = true;
                         }
                     }
                     catch (Exception ex)
                     {
-                        Log.Write("❌ PHASE 3 EXCEPTION - DWM check failed: {0}", ex.Message);
+                        Log.Info("❌ PHASE 3 EXCEPTION - DWM check failed: {0}", ex.Message);
                         timedOut = true;
                     }
                 }
@@ -183,19 +183,19 @@ namespace WindowMagic.Common
                         {
                             if (!await WaitForWindowStillnessAsync(Math.Min(remainingTime, 5000)))
                             {
-                                Log.Write("⚠️ PHASE 4 TIMEOUT - Windows did not become still");
+                                Log.Debug("⚠️ PHASE 4 TIMEOUT - Windows did not become still");
                                 timedOut = true;
                             }
                         }
                         else
                         {
-                            Log.Write("⚠️ HARD TIMEOUT - Not enough time remaining for Phase 4");
+                            Log.Info("⚠️ HARD TIMEOUT - Not enough time remaining for Phase 4");
                             timedOut = true;
                         }
                     }
                     catch (Exception ex)
                     {
-                        Log.Write("❌ PHASE 4 EXCEPTION - Window stillness check failed: {0}", ex.Message);
+                        Log.Info("❌ PHASE 4 EXCEPTION - Window stillness check failed: {0}", ex.Message);
                         timedOut = true;
                     }
                 }
@@ -203,16 +203,16 @@ namespace WindowMagic.Common
                 var totalTime = (DateTime.UtcNow - startTime).TotalMilliseconds;
                 if (timedOut)
                 {
-                    Log.Write("⚠️ STABILIZATION TIMEOUT - Completed with timeout after {0}ms, proceeding with restoration anyway", totalTime);
+                    Log.Info("⚠️ STABILIZATION TIMEOUT - Completed with timeout after {0}ms, proceeding with restoration anyway", totalTime);
                 }
                 else
                 {
-                    Log.Write("✅ ALL PHASES COMPLETE - Display stabilization successful after {0}ms", totalTime);
+                    Log.Info("✅ ALL PHASES COMPLETE - Display stabilization successful after {0}ms", totalTime);
                 }
             }
             catch (Exception ex)
             {
-                Log.Write("❌ STABILIZATION ERROR - Exception during stabilization phases: {0}", ex.Message);
+                Log.Info("❌ STABILIZATION ERROR - Exception during stabilization phases: {0}", ex.Message);
                 timedOut = true;
             }
             finally
@@ -225,7 +225,7 @@ namespace WindowMagic.Common
         // Phase 1: QueryDisplayConfig stability check
         private async Task<bool> WaitForDisplayConfigStableAsync()
         {
-            Log.Write("🔍 PHASE 1 - Checking display configuration stability...");
+            Log.Debug("🔍 PHASE 1 - Checking display configuration stability...");
 
             try
             {
@@ -235,18 +235,18 @@ namespace WindowMagic.Common
 
                 while (snap1 != snap2)
                 {
-                    Log.Write("⏳ PHASE 1 - Display topology still mutating, waiting...");
+                    Log.Debug("⏳ PHASE 1 - Display topology still mutating, waiting...");
                     snap1 = snap2;
                     await Task.Delay(300);
                     snap2 = await GetDisplayConfigHashAsync();
                 }
 
-                Log.Write("✅ PHASE 1 COMPLETE - Display configuration stable");
+                Log.Debug("✅ PHASE 1 COMPLETE - Display configuration stable");
                 return true;
             }
             catch (Exception ex)
             {
-                Log.Write("⚠️ PHASE 1 ERROR - Exception during display config check: {0}", ex.Message);
+                Log.Debug("⚠️ PHASE 1 ERROR - Exception during display config check: {0}", ex.Message);
                 return false;
             }
         }
@@ -299,7 +299,7 @@ namespace WindowMagic.Common
         // Phase 2: Taskbar readiness check
         private async Task<bool> WaitForTaskbarsReadyAsync()
         {
-            Log.Write("🔍 PHASE 2 - Checking taskbar readiness...");
+            Log.Debug("🔍 PHASE 2 - Checking taskbar readiness...");
 
             try
             {
@@ -311,7 +311,7 @@ namespace WindowMagic.Common
                         await Task.Delay(250);
                         if (await AreTaskbarsReadyAsync())
                         {
-                            Log.Write("✅ PHASE 2 COMPLETE - Taskbars ready and stable");
+                            Log.Debug("✅ PHASE 2 COMPLETE - Taskbars ready and stable");
                             return true;
                         }
                     }
@@ -319,12 +319,12 @@ namespace WindowMagic.Common
                     await Task.Delay(250);
                 }
 
-                Log.Write("⚠️ PHASE 2 TIMEOUT - Taskbars did not become ready within timeout");
+                Log.Debug("⚠️ PHASE 2 TIMEOUT - Taskbars did not become ready within timeout");
                 return false;
             }
             catch (Exception ex)
             {
-                Log.Write("⚠️ PHASE 2 ERROR - Exception during taskbar check: {0}", ex.Message);
+                Log.Debug("⚠️ PHASE 2 ERROR - Exception during taskbar check: {0}", ex.Message);
                 return false;
             }
         }
@@ -343,7 +343,7 @@ namespace WindowMagic.Common
                     if (hwnd != IntPtr.Zero)
                     {
                         taskbars.Add(hwnd);
-                        Log.Write("🔍 PHASE 2 - Found primary taskbar: Shell_TrayWnd");
+                        Log.Debug("🔍 PHASE 2 - Found primary taskbar: Shell_TrayWnd");
                     }
 
                     // Find secondary taskbars with safer enumeration
@@ -359,7 +359,7 @@ namespace WindowMagic.Common
                             if (hwnd != IntPtr.Zero)
                             {
                                 taskbars.Add(hwnd);
-                                Log.Write("🔍 PHASE 2 - Found secondary taskbar: Shell_SecondaryTrayWnd");
+                                Log.Debug("🔍 PHASE 2 - Found secondary taskbar: Shell_SecondaryTrayWnd");
                                 attempts++;
                             }
                             else
@@ -369,12 +369,12 @@ namespace WindowMagic.Common
                         }
                         catch (Exception ex)
                         {
-                            Log.Write("⚠️ PHASE 2 - Error finding secondary taskbar: {0}", ex.Message);
+                            Log.Debug("⚠️ PHASE 2 - Error finding secondary taskbar: {0}", ex.Message);
                             break;
                         }
                     }
 
-                    Log.Write("🔍 PHASE 2 - Found {0} taskbars for {1} displays", taskbars.Count, displays.Count);
+                    Log.Debug("🔍 PHASE 2 - Found {0} taskbars for {1} displays", taskbars.Count, displays.Count);
 
                     // For 3-monitor setups, be more lenient - sometimes secondary taskbars take time to initialize
                     // or users might have disabled taskbars on secondary monitors
@@ -383,7 +383,7 @@ namespace WindowMagic.Common
                         // Require at least the primary taskbar for multi-monitor setups
                         if (taskbars.Count >= 1)
                         {
-                            Log.Write("🔍 PHASE 2 - Multi-monitor setup: accepting {0} taskbars (primary found)", taskbars.Count);
+                            Log.Debug("🔍 PHASE 2 - Multi-monitor setup: accepting {0} taskbars (primary found)", taskbars.Count);
                             return true;
                         }
                     }
@@ -400,7 +400,7 @@ namespace WindowMagic.Common
                 }
                 catch (Exception ex)
                 {
-                    Log.Write("⚠️ PHASE 2 - Exception in taskbar detection: {0}", ex.Message);
+                    Log.Debug("⚠️ PHASE 2 - Exception in taskbar detection: {0}", ex.Message);
                     // If taskbar detection fails, assume ready to prevent hanging
                     return true;
                 }
@@ -410,7 +410,7 @@ namespace WindowMagic.Common
         // Phase 3: DWM flush check
         private async Task<bool> WaitForDwmReadyAsync()
         {
-            Log.Write("🔍 PHASE 3 - Checking DWM readiness...");
+            Log.Debug("🔍 PHASE 3 - Checking DWM readiness...");
 
             try
             {
@@ -419,12 +419,12 @@ namespace WindowMagic.Common
                     DwmApi.DwmFlush(); // Blocks until DWM processes all queued commands
                 });
 
-                Log.Write("✅ PHASE 3 COMPLETE - DWM flush successful");
+                Log.Debug("✅ PHASE 3 COMPLETE - DWM flush successful");
                 return true;
             }
             catch (Exception ex)
             {
-                Log.Write("⚠️ PHASE 3 ERROR - DWM flush failed: {0}", ex.Message);
+                Log.Debug("⚠️ PHASE 3 ERROR - DWM flush failed: {0}", ex.Message);
                 return false;
             }
         }
@@ -432,25 +432,25 @@ namespace WindowMagic.Common
         // Phase 4: Window stillness check
         private async Task<bool> WaitForWindowStillnessAsync(int timeoutMs)
         {
-            Log.Write("🔍 PHASE 4 - Checking window stillness...");
+            Log.Debug("🔍 PHASE 4 - Checking window stillness...");
 
             try
             {
                 using (var cts = new CancellationTokenSource(timeoutMs))
                 {
                     await StateDetector.WaitForWindowStabilizationAsync(0, cts.Token);
-                    Log.Write("✅ PHASE 4 COMPLETE - Window stillness achieved");
+                    Log.Debug("✅ PHASE 4 COMPLETE - Window stillness achieved");
                     return true;
                 }
             }
             catch (OperationCanceledException)
             {
-                Log.Write("⚠️ PHASE 4 TIMEOUT - Window stillness not achieved in {0}ms", timeoutMs);
+                Log.Debug("⚠️ PHASE 4 TIMEOUT - Window stillness not achieved in {0}ms", timeoutMs);
                 return false;
             }
             catch (Exception ex)
             {
-                Log.Write("⚠️ PHASE 4 ERROR - Exception during window stillness check: {0}", ex.Message);
+                Log.Debug("⚠️ PHASE 4 ERROR - Exception during window stillness check: {0}", ex.Message);
                 return false;
             }
         }

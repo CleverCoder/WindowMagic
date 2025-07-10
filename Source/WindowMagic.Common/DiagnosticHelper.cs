@@ -14,8 +14,8 @@ namespace WindowMagic.Common
             try
             {
                 var metrics = DesktopDisplayMetrics.Capture();
-                Log.Write("=== Current Display Configuration ===");
-                Log.Write("Coordinate-based Key: {0}", metrics.Key);
+                Log.Debug("=== Current Display Configuration ===");
+                Log.Debug("Coordinate-based Key: {0}", metrics.Key);
                 
                 // Test the new stable display key
                 var stableKey = DesktopDisplayMetrics.BuildStableDisplayKey();

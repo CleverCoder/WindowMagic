@@ -103,7 +103,7 @@ namespace WindowMagic.Common
 
             delayedCaptureTimer = new System.Threading.Timer(state =>
             {
-                Log.Write("Delayed capture timer triggered");
+                Log.Debug("Delayed capture timer triggered");
                 BeginCaptureApplicationsOnCurrentDisplays();
             });
         }
@@ -118,7 +118,7 @@ namespace WindowMagic.Common
         {
             displaySettingsChangingHandler = (s, e) =>
             {
-                Log.Write("🔄 MONITOR RECONFIGURATION STARTED - Display settings changing handler invoked");
+                Log.Info("🔄 MONITOR RECONFIGURATION STARTED - Display settings changing handler invoked");
                 isDisplayChanging = true;
                 lastDisplayChange = DateTime.Now;
                 ignoreCaptureRequests = true;
@@ -129,7 +129,7 @@ namespace WindowMagic.Common
             {
                 try
                 {
-                    Log.Write("📊 MONITOR RECONFIGURATION - Display settings changed, beginning enhanced stabilization");
+                    Log.Info("📊 MONITOR RECONFIGURATION - Display settings changed, beginning enhanced stabilization");
                     lastDisplayChange = DateTime.Now;
 
                     // Enhanced stabilization: Check both window stillness AND display subsystem readiness
@@ -141,13 +141,13 @@ namespace WindowMagic.Common
                     // Reset display changing flag after stabilization period
                     var resetTimer = new Timer(state =>
                     {
-                        Log.Write("✅ MONITOR RECONFIGURATION COMPLETED - Display change sequence considered complete, re-enabling normal capture timing");
+                        Log.Info("✅ MONITOR RECONFIGURATION COMPLETED - Display change sequence considered complete, re-enabling normal capture timing");
                         isDisplayChanging = false;
                     }, null, DisplayChangeStabilizationMs, Timeout.Infinite);
                 }
                 catch (Exception ex)
                 {
-                    Log.Write("❌ Error in display settings changed handler: {0}", ex.Message);
+                    Log.Info("❌ Error in display settings changed handler: {0}", ex.Message);
                 }
             };
 
@@ -156,11 +156,11 @@ namespace WindowMagic.Common
                 switch (e.Mode)
                 {
                     case PowerModes.Suspend:
-                        Log.Write("System Suspending");
+                        Log.Info("System Suspending");
                         break;
 
                     case PowerModes.Resume:
-                        Log.Write("System Resuming");
+                        Log.Info("System Resuming");
                         isDisplayChanging = true;
                         lastDisplayChange = DateTime.Now;
                         ignoreCaptureRequests = true;
@@ -169,13 +169,13 @@ namespace WindowMagic.Common
 
                         var resetTimer = new Timer(state =>
                         {
-                            Log.Write("Resume sequence considered complete, re-enabling normal capture timing");
+                            Log.Info("Resume sequence considered complete, re-enabling normal capture timing");
                             isDisplayChanging = false;
                         }, null, ResumeSequenceDelayMs, Timeout.Infinite);
                         break;
 
                     default:
-                        Log.Write("Unhandled power mode change: {0}", e.Mode);
+                        Log.Debug("Unhandled power mode change: {0}", e.Mode);
                         break;
                 }
             };
@@ -184,12 +184,12 @@ namespace WindowMagic.Common
             {
                 if (args.Reason == SessionSwitchReason.SessionLock)
                 {
-                    Log.Write("Session locked");
+                    Log.Info("Session locked");
                     isSessionLocked = true;
                 }
                 else if (args.Reason == SessionSwitchReason.SessionUnlock)
                 {
-                    Log.Write("Session unlocked");
+                    Log.Info("Session unlocked");
                     isSessionLocked = false;
                 }
             };
@@ -197,7 +197,7 @@ namespace WindowMagic.Common
 
         public void Start()
         {
-            Log.Write("🚀 PersistentWindowProcessor.Start() called");
+            Log.Info("🚀 PersistentWindowProcessor.Start() called");
             
             // Set startup stabilization period to prevent multiple captures during app initialization
             startupTime = DateTime.Now;
@@ -205,17 +205,17 @@ namespace WindowMagic.Common
             
             try
             {
-                Log.Write("🚀 Performing initial window layout capture...");
+                Log.Debug("🚀 Performing initial window layout capture...");
                 CaptureApplicationsOnCurrentDisplays(initialCapture: true);
-                Log.Write("🚀 Initial capture completed");
+                Log.Debug("🚀 Initial capture completed");
             }
             catch (Exception ex)
             {
-                Log.Write("⚠️ Initial display capture failed: {0}", ex);
+                Log.Info("⚠️ Initial display capture failed: {0}", ex);
                 // keep running – app can still function without initial layout
             }
 
-            Log.Write("Attaching event handlers");
+            Log.Debug("Attaching event handlers");
 
             // Initialize the comprehensive 5-phase DisplayChangeMonitor
             displayChangeMonitor = new DisplayChangeMonitor();
@@ -230,12 +230,12 @@ namespace WindowMagic.Common
 
             AttachWindowEventHooks();
             
-            Log.Write("🚀 Startup completed, enabling event processing in {0}ms", STARTUP_STABILIZATION_MS);
+            Log.Info("🚀 Startup completed, enabling event processing in {0}ms", STARTUP_STABILIZATION_MS);
         }
 
         private void OnDisplayChangeStarted()
         {
-            Log.Write("🔄 5-PHASE MONITOR - Display change started, enabling comprehensive stabilization");
+            Log.Info("🔄 5-PHASE MONITOR - Display change started, enabling comprehensive stabilization");
             isDisplayChanging = true;
             lastDisplayChange = DateTime.Now;
             ignoreCaptureRequests = true;
@@ -244,7 +244,7 @@ namespace WindowMagic.Common
 
         private void OnDisplayStabilizationCompleted(bool timedOut)
         {
-            Log.Write("🏁 5-PHASE MONITOR - Stabilization completed (timeout: {0}), beginning restoration", timedOut);
+            Log.Info("🏁 5-PHASE MONITOR - Stabilization completed (timeout: {0}), beginning restoration", timedOut);
 
             // Proceed with restoration regardless of timeout to prevent hanging
             BeginRestoreApplicationsOnCurrentDisplays();
@@ -252,7 +252,7 @@ namespace WindowMagic.Common
             // Reset display changing flag after stabilization period
             var resetTimer = new Timer(state =>
             {
-                Log.Write("✅ MONITOR RECONFIGURATION COMPLETED - 5-phase sequence complete, re-enabling normal capture timing");
+                Log.Info("✅ MONITOR RECONFIGURATION COMPLETED - 5-phase sequence complete, re-enabling normal capture timing");
                 isDisplayChanging = false;
             }, null, DisplayChangeStabilizationMs, Timeout.Infinite);
         }
@@ -296,7 +296,7 @@ namespace WindowMagic.Common
                 0, 0,
                 (uint)User32Events.WINEVENT_OUTOFCONTEXT));
 
-            Log.Write("Attached window event hooks including EVENT_OBJECT_LOCATIONCHANGE for Win+Shift+Arrow detection");
+            Log.Debug("Attached window event hooks including EVENT_OBJECT_LOCATIONCHANGE for Win+Shift+Arrow detection");
         }
 
         private bool IsCaptureAllowed()
@@ -317,7 +317,7 @@ namespace WindowMagic.Common
                     var timeSinceLastLog = DateTime.Now - lastIgnoreCaptureLogTime;
                     if (timeSinceLastLog.TotalSeconds > 1)
                     {
-                        Log.Write("🚀 Ignoring capture during startup stabilization period ({0}ms remaining)", 
+                        Log.Debug("🚀 Ignoring capture during startup stabilization period ({0}ms remaining)", 
                             STARTUP_STABILIZATION_MS - (int)timeSinceStartup.TotalMilliseconds);
                         lastIgnoreCaptureLogTime = DateTime.Now;
                     }
@@ -332,7 +332,7 @@ namespace WindowMagic.Common
 
                 if (timeSinceDisplayChange.TotalMilliseconds < MinDisplayChangeWaitMs)
                 {
-                    Log.Write("Delaying capture - only {0}ms since display change (need {1}ms)",
+                    Log.Debug("Delaying capture - only {0}ms since display change (need {1}ms)",
                         (int)timeSinceDisplayChange.TotalMilliseconds, MinDisplayChangeWaitMs);
                     return false;
                 }
@@ -347,7 +347,7 @@ namespace WindowMagic.Common
         /// </summary>
         public void ForceCaptureLayout()
         {
-            Log.Write("=== MANUAL CAPTURE REQUESTED ===");
+            Log.Debug("=== MANUAL CAPTURE REQUESTED ===");
 
             LogCurrentState();
 
@@ -357,7 +357,7 @@ namespace WindowMagic.Common
                 CaptureApplicationsOnCurrentDisplays(initialCapture: false, forceCapture: true);
             }
 
-            Log.Write("=== MANUAL CAPTURE COMPLETED ===");
+            Log.Debug("=== MANUAL CAPTURE COMPLETED ===");
             LogSavedLayouts();
         }
 
@@ -371,17 +371,17 @@ namespace WindowMagic.Common
                 DiagnosticHelper.LogDisplayConfiguration();
                 DiagnosticHelper.LogCurrentWindows();
 
-                Log.Write("=== Saved Layouts Summary ===");
-                Log.Write("Total saved display configurations: {0}", monitorApplications.Count);
+                Log.Debug("=== Saved Layouts Summary ===");
+                Log.Debug("Total saved display configurations: {0}", monitorApplications.Count);
                 foreach (var config in monitorApplications)
                 {
-                    Log.Write("Config '{0}': {1} windows", config.Key, config.Value.Count);
+                    Log.Debug("Config '{0}': {1} windows", config.Key, config.Value.Count);
                 }
-                Log.Write("============================");
+                Log.Debug("============================");
             }
             catch (Exception ex)
             {
-                Log.Write("Error logging current state: {0}", ex.ToString());
+                Log.Debug("Error logging current state: {0}", ex.ToString());
             }
         }
 
@@ -419,7 +419,7 @@ namespace WindowMagic.Common
                         {
                             if (ShouldProcessLocationChange(window, hwnd))
                             {
-                                Log.Write("🎯 Filtered location change for {0}: {1} (monitor changed or significant movement)", eventTypeName, window.Title);
+                                Log.Debug("🎯 Filtered location change for {0}: {1} (monitor changed or significant movement)", eventTypeName, window.Title);
                                 ScheduleDelayedLocationCapture(window, hwnd);
                             }
                             // Note: We don't log when we ignore location changes to avoid spam
@@ -427,7 +427,7 @@ namespace WindowMagic.Common
                         else
                         {
                             // For other events (MOVESIZEEND, FOREGROUND, etc.), process immediately
-                            Log.Write("Individual window capture triggered by {0}: {1}", eventTypeName, window.Title);
+                            Log.Debug("Individual window capture triggered by {0}: {1}", eventTypeName, window.Title);
                             CaptureIndividualWindow(window);
                         }
                     }
@@ -435,7 +435,7 @@ namespace WindowMagic.Common
                 catch (Exception ex)
                 {
                     string eventTypeName = GetEventTypeName(eventType);
-                    Log.Write("Error capturing individual window on {0}: {1}", eventTypeName, ex.Message);
+                    Log.Debug("Error capturing individual window on {0}: {1}", eventTypeName, ex.Message);
                 }
             }
         }
@@ -486,7 +486,7 @@ namespace WindowMagic.Common
                     {
                         monitorApplications[displayKey][curDisplayMetrics.Key] = curDisplayMetrics;
 
-                        Log.Write("Updated window: {0} at ({1}, {2}) size {3}x{4}",
+                        Log.Debug("Updated window: {0} at ({1}, {2}) size {3}x{4}",
                             curDisplayMetrics.ApplicationName,
                             curDisplayMetrics.ScreenPosition.Left,
                             curDisplayMetrics.ScreenPosition.Top,
@@ -496,7 +496,7 @@ namespace WindowMagic.Common
                 }
                 catch (Exception ex)
                 {
-                    Log.Write("Error updating individual window {0}: {1}", window.Title, ex.Message);
+                    Log.Debug("Error updating individual window {0}: {1}", window.Title, ex.Message);
                 }
             }
         }
@@ -526,7 +526,7 @@ namespace WindowMagic.Common
 
                 if (windowPlacement.ShowCmd == ShowWindowCommands.ShowMinimized)
                 {
-                    Log.Write($"DEBUG: Including minimized window '{window.Title}' - will use WindowPlacement.NormalPosition for restoration");
+                    Log.Debug($"DEBUG: Including minimized window '{window.Title}' - will use WindowPlacement.NormalPosition for restoration");
                 }
 
                 // Exclude cloaked windows (UWP containers, system hidden windows)
@@ -591,12 +591,12 @@ namespace WindowMagic.Common
                 {
                     if (ignoreCaptureLogCount > 0)
                     {
-                        Log.Write("🚫 CAPTURE BLOCKED - Monitor reconfiguration in progress, ignoring capture requests. (suppressed {0} similar messages)", ignoreCaptureLogCount);
+                        Log.Debug("🚫 CAPTURE BLOCKED - Monitor reconfiguration in progress, ignoring capture requests. (suppressed {0} similar messages)", ignoreCaptureLogCount);
                         ignoreCaptureLogCount = 0;
                     }
                     else
                     {
-                        Log.Write("🚫 CAPTURE BLOCKED - Monitor reconfiguration in progress, ignoring capture requests.");
+                        Log.Debug("🚫 CAPTURE BLOCKED - Monitor reconfiguration in progress, ignoring capture requests.");
                     }
                     lastIgnoreCaptureLogTime = now;
                 }
@@ -611,7 +611,7 @@ namespace WindowMagic.Common
             ignoreCaptureLogCount = 0;
             lastIgnoreCaptureLogTime = DateTime.MinValue;
 
-            Log.Write("Window change detected - scheduling capture in {0}ms after stability is reached", DelayedCaptureTimeMs);
+            Log.Debug("Window change detected - scheduling capture in {0}ms after stability is reached", DelayedCaptureTimeMs);
             delayedCaptureTimer.Change(DelayedCaptureTimeMs, Timeout.Infinite);
         }
 
@@ -622,7 +622,7 @@ namespace WindowMagic.Common
          */
         private void CancelDelayedCapture()
         {
-            Log.Write("Cancelling delayed capture if pending");
+            Log.Debug("Cancelling delayed capture if pending");
             delayedCaptureTimer.Change(Timeout.Infinite, Timeout.Infinite);
         }
 
@@ -630,19 +630,19 @@ namespace WindowMagic.Common
         {
             if (!IsCaptureAllowed())
             {
-                Log.Write("Ignoring capture request... IsCaptureAllowed() returned false");
+                Log.Debug("Ignoring capture request... IsCaptureAllowed() returned false");
                 return;
             }
 
             try
             {
                 // Skip stabilization check for normal window movements - only stabilize during display changes
-                Log.Write("Normal window movement detected - capturing immediately without stabilization check");
+                Log.Debug("Normal window movement detected - capturing immediately without stabilization check");
                 CaptureApplicationsOnCurrentDisplays();
             }
             catch (Exception ex)
             {
-                Log.Write("Error during window capture: {0}", ex.Message);
+                Log.Debug("Error during window capture: {0}", ex.Message);
             }
         }
 
@@ -666,7 +666,7 @@ namespace WindowMagic.Common
                 var appWindows =  WindowHelper.CaptureWindowsOfInterest();
 
                 // Debug: Log how many windows we found
-                Log.Write("Found {0} windows of interest to evaluate", appWindows.Count());
+                Log.Debug("Found {0} windows of interest to evaluate", appWindows.Count());
 
                 foreach (var window in appWindows)
                 {
@@ -701,7 +701,7 @@ namespace WindowMagic.Common
                     }
                 }
 
-                Log.Write("{0}{1}Capturing windows for display setting {2}",
+                Log.Debug("{0}{1}Capturing windows for display setting {2}",
                     initialCapture ? "Initial " : "",
                     forceCapture ? "Force " : "",
                     displayKey);
@@ -711,13 +711,13 @@ namespace WindowMagic.Common
                     // Log captured windows in a clean format
                     foreach (string logEntry in updateLogs)
                     {
-                        Log.Write(logEntry);
+                        Log.Debug(logEntry);
                     }
-                    Log.Write("{0} windows captured", updateApps.Count);
+                    Log.Debug("{0} windows captured", updateApps.Count);
                 }
                 else
                 {
-                    Log.Write("No window changes detected");
+                    Log.Debug("No window changes detected");
                 }
             }
         }
@@ -754,7 +754,7 @@ namespace WindowMagic.Common
             bool needUpdate = forceUpdate;
             if (!needUpdate && !monitorApplications[displayKey].ContainsKey(curDisplayMetrics.Key))
             {
-                Log.Write("Window {0} ({1}) is new, will capture", window.Title, curDisplayMetrics.Key);
+                Log.Debug("Window {0} ({1}) is new, will capture", window.Title, curDisplayMetrics.Key);
                 needUpdate = true;
             }
             else if (!needUpdate)
@@ -763,13 +763,13 @@ namespace WindowMagic.Common
                 if (prevDisplayMetrics.ProcessId != curDisplayMetrics.ProcessId)
                 {
                     // key collision between dead window and new window with the same hwnd
-                    Log.Write("Window {0} ({1}) process ID changed, will capture", window.Title, curDisplayMetrics.Key);
+                    Log.Debug("Window {0} ({1}) process ID changed, will capture", window.Title, curDisplayMetrics.Key);
                     monitorApplications[displayKey].Remove(curDisplayMetrics.Key);
                     needUpdate = true;
                 }
                 else if (!prevDisplayMetrics.ScreenPosition.Equals(curDisplayMetrics.ScreenPosition))
                 {
-                    Log.Write("Window {0} ({1}) position changed, will capture", window.Title, curDisplayMetrics.Key);
+                    Log.Debug("Window {0} ({1}) position changed, will capture", window.Title, curDisplayMetrics.Key);
                     needUpdate = true;
 
                     Log.Write("Window position changed for: {0} {1} {2}.",
