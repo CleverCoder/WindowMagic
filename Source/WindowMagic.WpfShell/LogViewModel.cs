@@ -62,17 +62,21 @@ namespace WindowMagic.WpfShell
 
         public int LogCount => LogEntries?.Count ?? 0;
 
-        // Logging enabled property bound to checkbox
+        // Logging enabled property bound to checkbox (now simplified)
         public bool LoggingEnabled
         {
-            get => LoggingConfig.Instance.EnableInMemoryLogging;
+            get => LoggingConfig.Instance.IsLoggingEnabled;
             set
             {
-                LoggingConfig.Instance.EnableInMemoryLogging = value;
-                LoggingConfig.Instance.SaveConfiguration();
-                OnPropertyChanged(new(nameof(LoggingEnabled)));
-                StatusText = $"Logging {(value ? "enabled" : "disabled")}";
-                Log.Write("Logging {0}", value ? "enabled" : "disabled");
+                var newLevel = value ? WindowMagicLogLevel.Info : WindowMagicLogLevel.Off;
+                if (LoggingConfig.Instance.LogLevel != newLevel)
+                {
+                    LoggingConfig.Instance.LogLevel = newLevel;
+                    LoggingConfig.Instance.SaveConfiguration();
+                    OnPropertyChanged(new(nameof(LoggingEnabled)));
+                    StatusText = $"Logging {(value ? "enabled" : "disabled")}";
+                    Log.Info("Logging {0}", value ? "enabled" : "disabled");
+                }
             }
         }
 

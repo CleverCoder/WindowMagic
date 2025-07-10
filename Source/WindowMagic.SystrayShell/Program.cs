@@ -2,6 +2,8 @@ using System;
 using System.Linq;
 using System.Threading;
 using System.Windows.Forms;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
 using WindowMagic.Common;
 using WindowMagic.Common.Diagnostics;
 using WindowMagic.Common.Configuration;
@@ -16,6 +18,15 @@ namespace WindowMagic.SystrayShell
         [STAThread]
         static void Main(string[] args)
         {
+            // Build configuration from appsettings.json
+            var configuration = new ConfigurationBuilder()
+                .SetBasePath(AppDomain.CurrentDomain.BaseDirectory)
+                .AddJsonFile("appsettings.json", optional: true, reloadOnChange: true)
+                .Build();
+
+            // Initialize modern logging configuration
+            LoggingConfig.Initialize(configuration);
+
             // Add global exception handlers to prevent crashes
             Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
             Application.ThreadException += OnThreadException;
@@ -112,15 +123,19 @@ namespace WindowMagic.SystrayShell
 
         private static void ProcessCommandLineArgs(string[] args)
         {
+            // Check for help first, before any other processing
+            if (args.Contains("--help") || args.Contains("-h") || args.Contains("/?"))
+            {
+                ShowHelp();
+                Environment.Exit(0);
+            }
+
             // Apply command line arguments to logging configuration
             LoggingConfig.Instance.ApplyCommandLineArgs(args);
             
             // Log the initialization
             Log.Debug("WindowMagic configuration initialized");
-            if (LoggingConfig.Instance.EnableInMemoryLogging)
-            {
-                Log.Debug("In-memory logging enabled");
-            }
+            Log.Debug("Log level: {0}", LoggingConfig.Instance.LogLevel);
             if (LoggingConfig.Instance.EnableFileLogging)
             {
                 Log.Debug("File logging enabled");
@@ -128,12 +143,6 @@ namespace WindowMagic.SystrayShell
             if (LoggingConfig.Instance.EnableDebugConsoleLogging)
             {
                 Log.Debug("Debug console logging enabled");
-            }
-
-            if (args.Contains("--help") || args.Contains("-h") || args.Contains("/?"))
-            {
-                ShowHelp();
-                Environment.Exit(0);
             }
         }
 
@@ -144,39 +153,32 @@ namespace WindowMagic.SystrayShell
 Usage: WindowMagic.exe [options]
 
 Options:
-  -l, --enable-logging   Enable in-memory logging (visible in log window)
-  -f, --log-to-file      Enable both in-memory and file logging
+  -f, --log-to-file      Enable file logging to logs/ directory
   -d, --debug-console    Enable debug console logging (VSCode Debug Console)
-  -v, --verbose          Enable verbose logging (DEBUG level)
-  -s, --silent           Disable all logging
   -h, --help             Show this help message
 
 Configuration:
-  WindowMagic.config.json   Configuration file for logging and other settings
+  appsettings.json   Configuration file for logging and other settings
+  
+Log Levels (set in config file):
+  - Off:   No logging (silent operation)
+  - Info:  Basic operational messages (default)
+  - Debug: Detailed diagnostic information
   
 Logging Behavior:
-  - Default (Release): No logging (silent operation)
-  - Default (Debug): In-memory and debug console logging enabled
-  - Use --enable-logging to enable in-memory logging (visible in log window)
-  - Use --log-to-file for persistent file logging in logs/ directory
+  - Log level is controlled by appsettings.json
+  - Use --log-to-file for persistent file logging
   - Use --debug-console for VSCode Debug Console output
-  - Configuration is saved in WindowMagic.config.json
+  - Configuration is saved automatically when changed in UI
   
 Log Window:
-  - Shows logs based on configuration settings
-  - Displays all messages collected since startup if logging is enabled
-  - Enable logging in config file or via command line to see messages";
+  - Access via system tray right-click menu
+  - Shows real-time log messages based on current log level
+  - Use log level selector (Off/Info/Debug) to change level
+  - Changes are saved automatically to config file";
 
-            try
-            {
-                // Try to write to console first
-                Console.WriteLine(helpText);
-            }
-            catch
-            {
-                // If console is not available, fall back to MessageBox
-                MessageBox.Show(helpText, "WindowMagic Help", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            }
+            // Windows Forms app - always use MessageBox for help
+            MessageBox.Show(helpText, "WindowMagic Help", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
     }
 }

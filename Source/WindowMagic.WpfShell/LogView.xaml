@@ -12,35 +12,45 @@
         </Grid.RowDefinitions>
 
         <!-- Top Controls -->
-        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="5">
-            <CheckBox x:Name="EnableLoggingCheckBox"
-                      Content="Enable Logging"
-                      IsChecked="{Binding IsLoggingEnabled}"
-                      Margin="0,0,10,0"/>
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="5,0,5,5" Background="#F8F8F8">
             <Button x:Name="ClearLogsButton"
-                    Content="Clear"
+                    Content="Clear Logs"
                     Click="ClearLogsButton_Click"
-                    Margin="0,0,10,0"/>
+                    Margin="5"
+                    Padding="12,6"
+                    ToolTip="Clear all log entries"/>
             <Button x:Name="CopyToClipboardButton"
                     Content="Copy to Clipboard"
-                    Click="CopyToClipboardButton_Click"/>
+                    Click="CopyToClipboardButton_Click"
+                    Margin="5"
+                    Padding="12,6"
+                    ToolTip="Copy all log entries to clipboard"/>
         </StackPanel>
 
         <!-- Log Entries List -->
-        <ListBox Grid.Row="1"
-                 x:Name="LogEntriesListBox"
-                 ItemsSource="{Binding LogEntries}"
-                 Margin="5"
-                 FontFamily="Consolas"
-                 FontSize="11"
-                 ScrollViewer.HorizontalScrollBarVisibility="Auto"
-                 ScrollViewer.VerticalScrollBarVisibility="Auto"
-                 ScrollViewer.CanContentScroll="True">
-            <ListBox.ItemContainerStyle>
-                <Style TargetType="ListBoxItem">
-                    <Setter Property="Padding" Value="2"/>
-                </Style>
-            </ListBox.ItemContainerStyle>
-        </ListBox>
+        <Border Grid.Row="1" BorderBrush="#E0E0E0" BorderThickness="1" Margin="5,0,5,5">
+            <ListBox x:Name="LogEntriesListBox"
+                     ItemsSource="{Binding LogEntries}"
+                     FontFamily="Consolas"
+                     FontSize="11"
+                     Background="#FAFAFA"
+                     ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                     ScrollViewer.VerticalScrollBarVisibility="Auto"
+                     ScrollViewer.CanContentScroll="True">
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem">
+                        <Setter Property="Padding" Value="5,2"/>
+                        <Setter Property="Margin" Value="0"/>
+                        <Setter Property="BorderThickness" Value="0"/>
+                        <Style.Triggers>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter Property="Background" Value="#E3F2FD"/>
+                                <Setter Property="Foreground" Value="Black"/>
+                            </Trigger>
+                        </Style.Triggers>
+                    </Style>
+                </ListBox.ItemContainerStyle>
+            </ListBox>
+        </Border>
     </Grid>
 </UserControl>

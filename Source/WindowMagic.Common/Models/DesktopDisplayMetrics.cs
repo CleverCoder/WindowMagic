@@ -11,6 +11,11 @@ namespace WindowMagic.Common.Models
         // Safety flag: disable stable keys if display corruption is detected
         private static bool _useCoordinateKeysOnly = false;
         
+        // Cache stable key to avoid regenerating it repeatedly during window movements
+        private static string _cachedStableKey = null;
+        private static DateTime _lastKeyGeneration = DateTime.MinValue;
+        private static readonly TimeSpan _keyRecalculationInterval = TimeSpan.FromSeconds(30);
+        
         public static DesktopDisplayMetrics AcquireMetrics()
         {
             DesktopDisplayMetrics metrics = new DesktopDisplayMetrics();
@@ -277,19 +282,46 @@ namespace WindowMagic.Common.Models
             // Safety: If display corruption was detected previously, use coordinate-based keys only
             if (_useCoordinateKeysOnly)
             {
-                Log.Info("🚨 Using coordinate-based keys due to previous display corruption detection");
+                Log.Debug("🚨 Using coordinate-based keys due to previous display corruption detection");
                 return AcquireMetrics();
             }
             
             try
             {
-                Log.Debug("🔑 Attempting to build stable display key...");
-                // Try to build a stable display key using the dedicated method
-                string stableKey = BuildStableDisplayKey();
+                // Check if we can use cached key to avoid unnecessary regeneration
+                bool shouldRegenerateKey = _cachedStableKey == null || 
+                                         (DateTime.Now - _lastKeyGeneration) > _keyRecalculationInterval;
+                
+                string stableKey;
+                if (shouldRegenerateKey)
+                {
+                    Log.Debug("🔑 Building stable display key (cache expired or missing)...");
+                    stableKey = BuildStableDisplayKey();
+                    
+                    if (!string.IsNullOrEmpty(stableKey))
+                    {
+                        // Only log at INFO level if the key actually changed
+                        if (_cachedStableKey != stableKey)
+                        {
+                            Log.Info("📊 Display configuration changed, new stable key: {0}", stableKey);
+                        }
+                        else
+                        {
+                            Log.Debug("📊 Generated stable key (unchanged): {0}", stableKey);
+                        }
+                        
+                        _cachedStableKey = stableKey;
+                        _lastKeyGeneration = DateTime.Now;
+                    }
+                }
+                else
+                {
+                    stableKey = _cachedStableKey;
+                    Log.Debug("📊 Using cached stable key: {0}", stableKey);
+                }
                 
                 if (!string.IsNullOrEmpty(stableKey))
                 {
-                    Log.Info("📊 Generated stable key: {0}", stableKey);
                     Log.Debug("📊 Creating DesktopDisplayMetrics with stable key");
                     var metrics = new DesktopDisplayMetrics();
                     metrics.key = stableKey;
@@ -328,6 +360,17 @@ namespace WindowMagic.Common.Models
                 }
                 return AcquireMetrics();
             }
+        }
+
+        /// <summary>
+        /// Invalidates the cached stable key, forcing regeneration on next Capture() call.
+        /// Should be called when display configuration changes are detected.
+        /// </summary>
+        internal static void InvalidateCache()
+        {
+            Log.Debug("🔄 Invalidating stable key cache due to display configuration change");
+            _cachedStableKey = null;
+            _lastKeyGeneration = DateTime.MinValue;
         }
 
         private Dictionary<int, Display> monitorResolutions = new Dictionary<int, Display>();

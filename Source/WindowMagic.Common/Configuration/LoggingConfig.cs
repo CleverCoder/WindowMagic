@@ -1,23 +1,61 @@
 using System;
 using System.IO;
-using System.Text.Json;
-using System.Diagnostics;
+using Microsoft.Extensions.Configuration;
 
 namespace WindowMagic.Common.Configuration
 {
-    public class LoggingConfig
+    public enum WindowMagicLogLevel
     {
-        public bool EnableInMemoryLogging { get; set; } = false;
+        Off = -1,
+        Info = 0,
+        Debug = 1
+    }
+
+    public class WindowMagicLoggingSettings
+    {
+        public string LogLevel { get; set; } = "Info";
+        public int MaxInMemoryLogEntries { get; set; } = 1000;
         public bool EnableFileLogging { get; set; } = false;
         public bool EnableDebugConsoleLogging { get; set; } = false;
-        public string LogLevel { get; set; } = "INFO";
-        public bool ShowStartupLogs { get; set; } = true;
-        public int MaxInMemoryLogEntries { get; set; } = 1000;
+        
+        // Helper property to check if any logging is enabled
+        public bool IsLoggingEnabled => GetLogLevel() != WindowMagicLogLevel.Off;
+        
+        public WindowMagicLogLevel GetLogLevel()
+        {
+            return LogLevel?.ToLower() switch
+            {
+                "off" => WindowMagicLogLevel.Off,
+                "info" => WindowMagicLogLevel.Info,
+                "debug" => WindowMagicLogLevel.Debug,
+                _ => WindowMagicLogLevel.Info
+            };
+        }
+        
+        public void SetLogLevel(WindowMagicLogLevel level)
+        {
+            LogLevel = level switch
+            {
+                WindowMagicLogLevel.Off => "Off",
+                WindowMagicLogLevel.Info => "Info",
+                WindowMagicLogLevel.Debug => "Debug",
+                _ => "Info"
+            };
+        }
+    }
 
+    public class LoggingConfig
+    {
         private static LoggingConfig _instance;
         private static readonly object _lock = new object();
-        private static string _configFilePath;
+        private static IConfiguration _configuration;
+        private WindowMagicLoggingSettings _settings;
+        private static bool _isInitialized = false;
 
+        // Check if the configuration system has been initialized
+        public static bool IsInitialized => _isInitialized;
+
+        // Legacy singleton pattern for backward compatibility
         public static LoggingConfig Instance
         {
             get
@@ -28,7 +66,7 @@ namespace WindowMagic.Common.Configuration
                     {
                         if (_instance == null)
                         {
-                            _instance = LoadConfiguration();
+                            _instance = new LoggingConfig();
                         }
                     }
                 }
@@ -36,79 +74,81 @@ namespace WindowMagic.Common.Configuration
             }
         }
 
-        private static LoggingConfig LoadConfiguration()
+        public static void Initialize(IConfiguration configuration)
+        {
+            _configuration = configuration;
+            _instance = new LoggingConfig();
+            _isInitialized = true;
+        }
+
+        public static void InitializeWithDefaults()
+        {
+            _configuration = null;
+            _instance = new LoggingConfig();
+            _isInitialized = true;
+        }
+
+        private LoggingConfig()
+        {
+            LoadConfiguration();
+        }
+
+        private void LoadConfiguration()
         {
             try
             {
-                _configFilePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "WindowMagic.config.json");
-                
-                if (File.Exists(_configFilePath))
+                if (_configuration != null)
                 {
-                    var jsonString = File.ReadAllText(_configFilePath);
-                    var config = JsonSerializer.Deserialize<LoggingConfig>(jsonString);
-                    
-                    // Apply debug build defaults if not explicitly set
-                    if (IsDebugBuild())
-                    {
-                        config.EnableInMemoryLogging = true;
-                        config.EnableDebugConsoleLogging = true;
-                    }
-                    
-                    return config;
+                    _settings = new WindowMagicLoggingSettings();
+                    _configuration.GetSection("WindowMagic:Logging").Bind(_settings);
                 }
                 else
                 {
-                    // Create default configuration
-                    var defaultConfig = new LoggingConfig();
-                    
-                    if (IsDebugBuild())
-                    {
-                        defaultConfig.EnableInMemoryLogging = true;
-                        defaultConfig.EnableDebugConsoleLogging = true;
-                    }
-                    
-                    // Save default config for future use
-                    defaultConfig.SaveConfiguration();
-                    return defaultConfig;
+                    // Fallback for legacy usage
+                    _settings = new WindowMagicLoggingSettings();
+                    ApplyDebugDefaults();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                Debug.WriteLine($"Error loading logging configuration: {ex.Message}");
-                
-                // Return safe defaults
-                var fallbackConfig = new LoggingConfig();
-                if (IsDebugBuild())
-                {
-                    fallbackConfig.EnableInMemoryLogging = true;
-                    fallbackConfig.EnableDebugConsoleLogging = true;
-                }
-                return fallbackConfig;
+                _settings = new WindowMagicLoggingSettings();
+                ApplyDebugDefaults();
             }
         }
 
-        public void SaveConfiguration()
+        private void ApplyDebugDefaults()
         {
-            try
-            {
-                if (string.IsNullOrEmpty(_configFilePath))
-                {
-                    _configFilePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "WindowMagic.config.json");
-                }
-
-                var options = new JsonSerializerOptions 
-                { 
-                    WriteIndented = true 
-                };
-                
-                var jsonString = JsonSerializer.Serialize(this, options);
-                File.WriteAllText(_configFilePath, jsonString);
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine($"Error saving logging configuration: {ex.Message}");
-            }
+#if DEBUG
+            _settings.EnableDebugConsoleLogging = true;
+#endif
         }
+
+        // Legacy properties for backward compatibility
+        public WindowMagicLogLevel LogLevel
+        {
+            get => _settings.GetLogLevel();
+            set => _settings.SetLogLevel(value);
+        }
+
+        public int MaxInMemoryLogEntries
+        {
+            get => _settings.MaxInMemoryLogEntries;
+            set => _settings.MaxInMemoryLogEntries = value;
+        }
+
+        public bool EnableFileLogging
+        {
+            get => _settings.EnableFileLogging;
+            set => _settings.EnableFileLogging = value;
+        }
+
+        public bool EnableDebugConsoleLogging
+        {
+            get => _settings.EnableDebugConsoleLogging;
+            set => _settings.EnableDebugConsoleLogging = value;
+        }
+
+        public bool IsLoggingEnabled => _settings.IsLoggingEnabled;
 
         /// <summary>
         /// Apply command line arguments to override config settings
@@ -119,40 +159,23 @@ namespace WindowMagic.Common.Configuration
             {
                 switch (arg.ToLower())
                 {
-                    case "--enable-logging":
-                    case "-l":
-                        EnableInMemoryLogging = true;
-                        break;
                     case "--log-to-file":
                     case "-f":
-                        EnableInMemoryLogging = true;
                         EnableFileLogging = true;
                         break;
                     case "--debug-console":
                     case "-d":
                         EnableDebugConsoleLogging = true;
                         break;
-                    case "--verbose":
-                    case "-v":
-                        LogLevel = "DEBUG";
-                        break;
-                    case "--silent":
-                    case "-s":
-                        EnableInMemoryLogging = false;
-                        EnableFileLogging = false;
-                        EnableDebugConsoleLogging = false;
-                        break;
                 }
             }
         }
 
-        private static bool IsDebugBuild()
+        public void SaveConfiguration()
         {
-#if DEBUG
-            return true;
-#else
-            return false;
-#endif
+            // For .NET 8.0 with IConfiguration, saving back to appsettings.json 
+            // requires more complex logic. For now, we'll keep settings in memory.
+            // In a production app, you'd typically use user settings or a separate config file.
         }
     }
 }

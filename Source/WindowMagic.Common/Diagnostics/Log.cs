@@ -6,12 +6,6 @@ using WindowMagic.Common.Configuration;
 
 namespace WindowMagic.Common.Diagnostics
 {
-    public enum LogLevel
-    {
-        INFO = 0,
-        DEBUG = 1
-    }
-
     public class Log
     {
         private static readonly object _lockObject = new object();
@@ -25,26 +19,19 @@ namespace WindowMagic.Common.Diagnostics
         /// <summary>
         /// Gets the current log level from configuration
         /// </summary>
-        public static LogLevel CurrentLogLevel
-        {
-            get
-            {
-                var levelString = LoggingConfig.Instance.LogLevel?.ToUpper();
-                return levelString switch
-                {
-                    "DEBUG" => LogLevel.DEBUG,
-                    "INFO" => LogLevel.INFO,
-                    _ => LogLevel.INFO // Default to INFO
-                };
-            }
-        }
+        public static WindowMagicLogLevel CurrentLogLevel => LoggingConfig.Instance.LogLevel;
+
+        /// <summary>
+        /// Gets whether logging is enabled (not OFF)
+        /// </summary>
+        public static bool LoggingEnabled => LoggingConfig.Instance.IsLoggingEnabled;
 
         /// <summary>
         /// Determines if a log level should be written based on current configuration
         /// </summary>
-        private static bool ShouldLog(LogLevel level)
+        private static bool ShouldLog(WindowMagicLogLevel level)
         {
-            return level <= CurrentLogLevel;
+            return LoggingConfig.Instance.IsLoggingEnabled && level <= CurrentLogLevel;
         }
 
         /// <summary>
@@ -52,7 +39,7 @@ namespace WindowMagic.Common.Diagnostics
         /// </summary>
         public static void Info(string format, params object[] args)
         {
-            WriteWithLevel(LogLevel.INFO, format, args);
+            WriteWithLevel(WindowMagicLogLevel.Info, format, args);
         }
 
         /// <summary>
@@ -60,13 +47,13 @@ namespace WindowMagic.Common.Diagnostics
         /// </summary>
         public static void Debug(string format, params object[] args)
         {
-            WriteWithLevel(LogLevel.DEBUG, format, args);
+            WriteWithLevel(WindowMagicLogLevel.Debug, format, args);
         }
 
         /// <summary>
         /// Write a log message at the specified level
         /// </summary>
-        private static void WriteWithLevel(LogLevel level, string format, params object[] args)
+        private static void WriteWithLevel(WindowMagicLogLevel level, string format, params object[] args)
         {
             if (!ShouldLog(level))
                 return;
@@ -74,15 +61,15 @@ namespace WindowMagic.Common.Diagnostics
             try
             {
                 var message = Format(format, args);
-                var levelPrefix = level == LogLevel.DEBUG ? "[DEBUG] " : "";
+                var levelPrefix = level == WindowMagicLogLevel.Debug ? "[DEBUG] " : "";
                 var timestampedMessage = $"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} {levelPrefix}{message}";
                 
                 lock (_lockObject)
                 {
                     var config = LoggingConfig.Instance;
                     
-                    // Always store in memory if configured, regardless of UI state
-                    if (config.EnableInMemoryLogging)
+                    // Always store in memory when logging is enabled (for UI display)
+                    if (config.IsLoggingEnabled)
                     {
                         _memoryLogs.Add(timestampedMessage);
                         
@@ -93,8 +80,11 @@ namespace WindowMagic.Common.Diagnostics
                         }
                     }
 
-                    // Always raise the event for the UI - the UI can decide whether to show it
-                    LogEvent?.Invoke(timestampedMessage);
+                    // Always raise the event for the UI when logging is enabled
+                    if (config.IsLoggingEnabled)
+                    {
+                        LogEvent?.Invoke(timestampedMessage);
+                    }
 
                     // Write to debug console if enabled (VSCode Debug Console)
                     if (config.EnableDebugConsoleLogging)
@@ -147,11 +137,6 @@ namespace WindowMagic.Common.Diagnostics
         }
 
         /// <summary>
-        /// Gets whether logging is currently enabled
-        /// </summary>
-        public static bool LoggingEnabled => LoggingConfig.Instance.EnableInMemoryLogging;
-
-        /// <summary>
         /// Gets whether file logging is currently enabled
         /// </summary>
         public static bool FileLoggingEnabled => LoggingConfig.Instance.EnableFileLogging;
@@ -161,7 +146,7 @@ namespace WindowMagic.Common.Diagnostics
         /// </summary>
         public static void Write(string format, params object[] args)
         {
-            WriteWithLevel(LogLevel.INFO, format, args);
+            WriteWithLevel(WindowMagicLogLevel.Info, format, args);
         }
 
         private static void WriteToFile(string message)
@@ -187,6 +172,17 @@ namespace WindowMagic.Common.Diagnostics
         private static string Format(string format, params object[] args)
         {
             return args == null || args.Length == 0 ? format : string.Format(format, args);
+        }
+
+        /// <summary>
+        /// Gets the current number of log entries in memory
+        /// </summary>
+        public static int GetMemoryLogCount()
+        {
+            lock (_lockObject)
+            {
+                return _memoryLogs.Count;
+            }
         }
     }
 }

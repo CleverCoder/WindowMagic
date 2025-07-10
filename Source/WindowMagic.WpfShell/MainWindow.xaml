@@ -7,31 +7,55 @@
         DataContext="{Binding RelativeSource={RelativeSource Self}}"
         WindowStartupLocation="CenterScreen"
         >
-    <Grid Margin="5">
+    <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
         
         <!-- Top Controls -->
-        <Grid Grid.Row="0" Margin="0,0,0,10">
+        <Grid Grid.Row="0" Margin="5,5,5,5" Background="#F8F8F8">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             
             <Button x:Name="CaptureButton" Grid.Column="0" Content="Capture Layout" 
-                    Height="30" Margin="0,0,10,0" Padding="10,5" Click="CaptureButton_Click"/>
+                    Height="32" Margin="5" Padding="15,5" Click="CaptureButton_Click"
+                    ToolTip="Manually capture current window positions"/>
             
             <!-- Spacer -->
             <Grid Grid.Column="1"/>
             
-            <CheckBox Grid.Column="2" Content="Enable Logging" 
-                      VerticalAlignment="Center" IsChecked="{Binding LoggingEnabled}"/>
+            <TextBlock Grid.Column="2" Text="Log Level:" 
+                       VerticalAlignment="Center" Margin="5,0" FontWeight="SemiBold"/>
+            
+            <ComboBox Grid.Column="3" x:Name="LogLevelComboBox"
+                      SelectedValue="{Binding CurrentLogLevel, Mode=TwoWay}"
+                      SelectedValuePath="Tag"
+                      Width="80" Height="28" Margin="5"
+                      ToolTip="Select logging level: Off (no logs), Info (basic), Debug (detailed)">
+                <ComboBoxItem Content="Off" Tag="Off"/>
+                <ComboBoxItem Content="Info" Tag="Info"/>
+                <ComboBoxItem Content="Debug" Tag="Debug"/>
+            </ComboBox>
         </Grid>
         
         <!-- Log Viewer -->
         <local:LogView Grid.Row="1" />
+        
+        <!-- Status Bar -->
+        <StatusBar Grid.Row="2" Background="#F0F0F0" Height="25">
+            <StatusBarItem>
+                <TextBlock Text="{Binding StatusText}" FontSize="11"/>
+            </StatusBarItem>
+            <Separator/>
+            <StatusBarItem>
+                <TextBlock Text="WindowMagic Log Viewer" FontSize="11" Foreground="#666"/>
+            </StatusBarItem>
+        </StatusBar>
     </Grid>
 </Window>
