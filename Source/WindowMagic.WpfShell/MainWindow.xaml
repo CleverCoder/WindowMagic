@@ -22,31 +22,26 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="*" MinWidth="20"/>
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="Auto" MinWidth="90"/>
             </Grid.ColumnDefinitions>
 
-            <Button x:Name="CaptureButton" Grid.Column="0" Content="Capture Layout"
-                    Height="32" Margin="5" Padding="15,5" Click="CaptureButton_Click"
-                    ToolTip="Manually capture current window positions"/>
-
-            <Button x:Name="ClearLogsButton" Grid.Column="1" Content="Clear Logs"
+            <Button x:Name="ClearLogsButton" Grid.Column="0" Content="Clear Logs"
                     Height="32" Margin="5" Padding="15,5" Click="ClearLogsButton_Click"
                     ToolTip="Clear all log entries"/>
 
-            <Button x:Name="CopyLogsButton" Grid.Column="2" Content="Copy Logs to Clipboard"
+            <Button x:Name="CopyLogsButton" Grid.Column="1" Content="Copy Logs to Clipboard"
                     Height="32" Margin="5" Padding="15,5" Click="CopyLogsButton_Click"
                     ToolTip="Copy all visible log entries to clipboard"/>
 
             <!-- Spacer -->
-            <Grid Grid.Column="3"/>
+            <Grid Grid.Column="2"/>
 
-            <TextBlock Grid.Column="4" Text="Log Level:"
+            <TextBlock Grid.Column="3" Text="Log Level:"
                        VerticalAlignment="Center" Margin="5,0" FontWeight="SemiBold"/>
 
-            <ComboBox Grid.Column="5" x:Name="LogLevelComboBox"
+            <ComboBox Grid.Column="4" x:Name="LogLevelComboBox"
                       SelectedValue="{Binding CurrentLogLevel, Mode=TwoWay}"
                       SelectedValuePath="Tag"
                       MinWidth="80" MaxWidth="100" Height="28" Margin="5"

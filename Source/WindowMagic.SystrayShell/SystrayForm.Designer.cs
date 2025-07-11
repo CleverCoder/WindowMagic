@@ -40,7 +40,6 @@ namespace WindowMagic.SystrayShell
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(SystrayForm));
             this.notifyIconMain = new System.Windows.Forms.NotifyIcon(this.components);
             this.contextMenuStripSysTray = new System.Windows.Forms.ContextMenuStrip(this.components);
-            this.captureLayoutToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.diagnosticsToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.toolStripMenuItem1 = new System.Windows.Forms.ToolStripSeparator();
             this.exitToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
@@ -57,25 +56,17 @@ namespace WindowMagic.SystrayShell
             // contextMenuStripSysTray
             //
             this.contextMenuStripSysTray.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
-            this.captureLayoutToolStripMenuItem,
             this.diagnosticsToolStripMenuItem,
             this.toolStripMenuItem1,
             this.exitToolStripMenuItem});
             this.contextMenuStripSysTray.Name = "contextMenuStripSysTray";
-            this.contextMenuStripSysTray.Size = new System.Drawing.Size(181, 120);
-            //
-            // captureLayoutToolStripMenuItem
-            //
-            this.captureLayoutToolStripMenuItem.Name = "captureLayoutToolStripMenuItem";
-            this.captureLayoutToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
-            this.captureLayoutToolStripMenuItem.Text = "&Capture Current Layout";
-            this.captureLayoutToolStripMenuItem.Click += new System.EventHandler(this.CaptureLayoutToolStripMenuItemClickHandler);
+            this.contextMenuStripSysTray.Size = new System.Drawing.Size(181, 80);
             //
             // diagnosticsToolStripMenuItem
             //
             this.diagnosticsToolStripMenuItem.Name = "diagnosticsToolStripMenuItem";
             this.diagnosticsToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
-            this.diagnosticsToolStripMenuItem.Text = "&Log Window";
+            this.diagnosticsToolStripMenuItem.Text = "&View Logs";
             this.diagnosticsToolStripMenuItem.Click += new System.EventHandler(this.LogToolStripMenuItemClickHandler);
             //
             // toolStripMenuItem1
@@ -111,7 +102,6 @@ namespace WindowMagic.SystrayShell
 
         private System.Windows.Forms.NotifyIcon notifyIconMain;
         private System.Windows.Forms.ContextMenuStrip contextMenuStripSysTray;
-        private System.Windows.Forms.ToolStripMenuItem captureLayoutToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem diagnosticsToolStripMenuItem;
         private System.Windows.Forms.ToolStripSeparator toolStripMenuItem1;
         private System.Windows.Forms.ToolStripMenuItem exitToolStripMenuItem;

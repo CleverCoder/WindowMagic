@@ -45,29 +45,6 @@ namespace WindowMagic.SystrayShell
             }
         }
 
-        private void CaptureLayoutToolStripMenuItemClickHandler(object sender, EventArgs e)
-        {
-            try
-            {
-                Log.Write("=== Manual Layout Capture Requested ===");
-
-                // Force capture the current layout
-                this.pwp.ForceCaptureLayout();
-
-                // Show a notification
-                this.notifyIconMain.ShowBalloonTip(3000, "Window Magic",
-                    "Current window layout has been captured and saved.",
-                    ToolTipIcon.Info);
-            }
-            catch (Exception ex)
-            {
-                Log.Write("Error during manual layout capture: {0}", ex.ToString());
-                this.notifyIconMain.ShowBalloonTip(5000, "Window Magic - Error",
-                    "Failed to capture layout: " + ex.Message,
-                    ToolTipIcon.Error);
-            }
-        }
-
         private void ExitToolStripMenuItemClickHandler(object sender, EventArgs e)
         {
             this.notifyIconMain.Visible = false;
