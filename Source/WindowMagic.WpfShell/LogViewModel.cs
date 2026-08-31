@@ -12,7 +12,7 @@ namespace WindowMagic.WpfShell
     public class LogViewModel : BindableBase, IDisposable
     {
         private readonly object logLock = new();
-        private const int MaxLogEntries = 1000; // Limit log entries to prevent memory issues
+    private const int MaxLogEntries = 2000; // Increased per requirement
 
         public LogViewModel()
         {

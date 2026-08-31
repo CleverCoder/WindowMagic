@@ -2,6 +2,9 @@ using System;
 using System.Linq;
 using System.Threading;
 using System.Windows.Forms;
+using System.Diagnostics;
+using System.Security.Principal;
+using System.ComponentModel;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using WindowMagic.Common;
@@ -26,6 +29,9 @@ namespace WindowMagic.SystrayShell
 
             // Initialize modern logging configuration
             LoggingConfig.Initialize(configuration);
+
+            // Initialize application configuration
+            ApplicationConfig.Initialize(configuration);
 
             // Add global exception handlers to prevent crashes
             Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
@@ -53,6 +59,50 @@ namespace WindowMagic.SystrayShell
                 singleInstMutex.ReleaseMutex();
             }
 #endif
+
+            // Elevation: automatically attempt elevation for better window restoration
+            try
+            {
+                if (!IsRunningAsAdmin())
+                {
+                    // Avoid infinite loop: detect marker arg
+                    bool alreadyRequested = args.Any(a => a.Equals("--elevation-attempt", StringComparison.OrdinalIgnoreCase));
+                    if (!alreadyRequested)
+                    {
+                        // Auto-elevate without prompting for now to test window restoration
+                        Log.Info("Not running elevated, attempting automatic elevation...");
+                        try
+                        {
+                            var exe = Process.GetCurrentProcess().MainModule?.FileName ?? Application.ExecutablePath;
+                            var psi = new ProcessStartInfo(exe)
+                            {
+                                UseShellExecute = true,
+                                Verb = "runas",
+                                Arguments = string.Join(" ", args.Concat(new[] { "--elevation-attempt" }))
+                            };
+                            Process.Start(psi);
+                            return; // exit current (non-elevated) instance
+                        }
+                        catch (Win32Exception wx) when (wx.NativeErrorCode == 1223)
+                        {
+                            // User canceled UAC; continue non-elevated
+                            Log.Info("Elevation attempt canceled by user - continuing non-elevated.");
+                        }
+                        catch (Exception exElevate)
+                        {
+                            Log.Info("Failed to restart elevated: {0} - continuing non-elevated.", exElevate.Message);
+                        }
+                    }
+                }
+                else
+                {
+                    Log.Info("Running elevated (administrator).");
+                }
+            }
+            catch (Exception elevEx)
+            {
+                Log.Info("Elevation check error: {0}", elevEx.Message);
+            }
 
             Log.Info("WindowMagic starting up...");
             Log.Debug("Debug message: Application initialization");
@@ -88,6 +138,17 @@ namespace WindowMagic.SystrayShell
                         MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             }
+        }
+
+        private static bool IsRunningAsAdmin()
+        {
+            try
+            {
+                using var identity = WindowsIdentity.GetCurrent();
+                var principal = new WindowsPrincipal(identity);
+                return principal.IsInRole(WindowsBuiltInRole.Administrator);
+            }
+            catch { return false; }
         }
 
         private static void OnThreadException(object sender, ThreadExceptionEventArgs e)

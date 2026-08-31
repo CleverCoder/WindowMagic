@@ -7,7 +7,7 @@ namespace WindowMagic.Common.WinApiBridge
     {
         #region QueryDisplayConfig API for Phase 1 stability detection
 
-        [DllImport("user32.dll")]
+    [DllImport("user32.dll", SetLastError = true)]
         public static extern int QueryDisplayConfig(
             uint flags,
             ref uint numPathArrayElements,
@@ -16,7 +16,7 @@ namespace WindowMagic.Common.WinApiBridge
             [Out] DISPLAYCONFIG_MODE_INFO[] modeInfoArray,
             IntPtr currentTopologyId);
 
-        [DllImport("user32.dll")]
+    [DllImport("user32.dll", SetLastError = true)]
         public static extern int GetDisplayConfigBufferSizes(
             uint flags,
             out uint numPathArrayElements,
@@ -25,6 +25,17 @@ namespace WindowMagic.Common.WinApiBridge
         // Additional APIs needed for comprehensive DisplayChangeMonitor
         [DllImport("user32.dll", SetLastError = true)]
         public static extern IntPtr FindWindow(string lpClassName, string lpWindowName);
+
+        // User input detection for post-restoration grace period
+        [StructLayout(LayoutKind.Sequential)]
+        public struct LASTINPUTINFO
+        {
+            public uint cbSize;
+            public uint dwTime; // tick count at last input
+        }
+
+        [DllImport("user32.dll")]
+        public static extern bool GetLastInputInfo(ref LASTINPUTINFO plii);
 
         [DllImport("user32.dll", SetLastError = true)]
         public static extern IntPtr FindWindowEx(IntPtr hwndParent, IntPtr hwndChildAfter, string lpszClass, string lpszWindow);
@@ -85,7 +96,8 @@ namespace WindowMagic.Common.WinApiBridge
             public DISPLAYCONFIG_MODE_INFO_UNION modeInfo;
         }
 
-        [StructLayout(LayoutKind.Explicit, Size = 48)]
+        // Union of SOURCE and TARGET mode; size will be the max of the two
+        [StructLayout(LayoutKind.Explicit)]
         public struct DISPLAYCONFIG_MODE_INFO_UNION
         {
             [FieldOffset(0)]
@@ -94,22 +106,56 @@ namespace WindowMagic.Common.WinApiBridge
             public DISPLAYCONFIG_TARGET_MODE targetMode;
         }
 
+        // Per SDK: width, height, pixelFormat, and desktop position
         [StructLayout(LayoutKind.Sequential)]
         public struct DISPLAYCONFIG_SOURCE_MODE
         {
             public uint width;
             public uint height;
-            public uint pixelFormat;
-            public DISPLAYCONFIG_RATIONAL refreshRate;
+            public DISPLAYCONFIG_PIXELFORMAT pixelFormat;
+            public POINTL position;
+        }
+
+        // Helper types for TARGET mode
+        [StructLayout(LayoutKind.Sequential)]
+        public struct POINTL
+        {
+            public int x;
+            public int y;
+        }
+
+        public enum DISPLAYCONFIG_PIXELFORMAT : uint
+        {
+            DISPLAYCONFIG_PIXELFORMAT_8BPP = 1,
+            DISPLAYCONFIG_PIXELFORMAT_16BPP = 2,
+            DISPLAYCONFIG_PIXELFORMAT_24BPP = 3,
+            DISPLAYCONFIG_PIXELFORMAT_32BPP = 4,
+            DISPLAYCONFIG_PIXELFORMAT_NONGDI = 5,
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        public struct DISPLAYCONFIG_2DREGION
+        {
+            public uint cx;
+            public uint cy;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        public struct DISPLAYCONFIG_VIDEO_SIGNAL_INFO
+        {
+            public uint pixelRate;
+            public DISPLAYCONFIG_RATIONAL hSyncFreq;
+            public DISPLAYCONFIG_RATIONAL vSyncFreq;
+            public DISPLAYCONFIG_2DREGION activeSize;
+            public DISPLAYCONFIG_2DREGION totalSize;
+            public uint videoStandard; // Represents AdditionalSignalInfo union (videoStandard or bitfield)
+            public DISPLAYCONFIG_SCANLINE_ORDERING scanLineOrdering;
         }
 
         [StructLayout(LayoutKind.Sequential)]
         public struct DISPLAYCONFIG_TARGET_MODE
         {
-            public DISPLAYCONFIG_VIDEO_OUTPUT_TECHNOLOGY outputTechnology;
-            public DISPLAYCONFIG_RATIONAL refreshRate;
-            public DISPLAYCONFIG_SCANLINE_ORDERING scanLineOrdering;
-            public DISPLAYCONFIG_RATIONAL targetVideoSignalInfo;
+            public DISPLAYCONFIG_VIDEO_SIGNAL_INFO targetVideoSignalInfo;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -226,9 +272,27 @@ namespace WindowMagic.Common.WinApiBridge
         public static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy,
             uint uFlags);
 
+        [DllImport("user32.dll")]
+        public static extern IntPtr SendMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
+
         [DllImport("user32.dll", SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
         public static extern bool IsWindow(IntPtr hWnd);
+
+        // SetWindowPos flags
+        public const uint SWP_NOZORDER = 0x0004;
+        public const uint SWP_NOACTIVATE = 0x0010;
+
+        // Window Messages
+        public const uint WM_SYSCOMMAND = 0x0112;
+        public const uint WM_MOVE = 0x0003;
+        public const uint WM_SIZE = 0x0005;
+
+        // SYSCOMMAND values
+        public const uint SC_RESTORE = 0xF120;
+
+        // SIZE values
+        public const uint SIZE_RESTORED = 0;
 
         #region Hooks
         [DllImport("user32.dll")]

@@ -1,130 +1,271 @@
 {
-  "version": "2.0.0",
-  "tasks": [
-    {
-      "label": "build",
-      "type": "shell",
-      "command": "dotnet",
-      "args": ["build", "--configuration", "Debug"],
-      "group": {
-        "kind": "build",
-        "isDefault": true
-      },
-      "presentation": {
-        "echo": true,
-        "reveal": "silent",
-        "focus": false,
-        "panel": "shared"
-      },
-      "problemMatcher": ["$msCompile"]
-    },
-    {
-      "label": "build-release",
-      "type": "shell",
-      "command": "dotnet",
-      "args": ["build", "--configuration", "Release"],
-      "group": "build",
-      "presentation": {
-        "echo": true,
-        "reveal": "silent",
-        "focus": false,
-        "panel": "shared"
-      },
-      "problemMatcher": ["$msCompile"]
-    },
-    {
-      "label": "clean",
-      "type": "shell",
-      "command": "dotnet",
-      "args": ["clean"],
-      "group": "build",
-      "presentation": {
-        "echo": true,
-        "reveal": "silent",
-        "focus": false,
-        "panel": "shared"
-      }
-    },
-    {
-      "label": "restore",
-      "type": "shell",
-      "command": "dotnet",
-      "args": ["restore"],
-      "group": "build",
-      "presentation": {
-        "echo": true,
-        "reveal": "silent",
-        "focus": false,
-        "panel": "shared"
-      }
-    },
-    {
-      "label": "run-systray",
-      "type": "shell",
-      "command": "dotnet",
-      "args": ["run", "--project", "WindowMagic.SystrayShell"],
-      "group": "test",
-      "presentation": {
-        "echo": true,
-        "reveal": "always",
-        "focus": true,
-        "panel": "dedicated"
-      },
-      "dependsOn": "build"
-    },
-    {
-      "label": "run-systray-verbose",
-      "type": "shell",
-      "command": "dotnet",
-      "args": ["run", "--project", "WindowMagic.SystrayShell", "--", "--verbose"],
-      "group": "test",
-      "presentation": {
-        "echo": true,
-        "reveal": "always",
-        "focus": true,
-        "panel": "dedicated"
-      },
-      "dependsOn": "build"
-    },
-    {
-      "label": "publish-win-x64",
-      "type": "shell",
-      "command": "dotnet",
-      "args": [
-        "publish",
-        "WindowMagic.SystrayShell",
-        "--configuration", "Release",
-        "--runtime", "win-x64",
-        "--self-contained", "true",
-        "--output", "./publish/win-x64"
-      ],
-      "group": "build",
-      "presentation": {
-        "echo": true,
-        "reveal": "always",
-        "focus": false,
-        "panel": "shared"
-      }
-    },
-    {
-      "label": "publish-win-x64-framework-dependent",
-      "type": "shell",
-      "command": "dotnet",
-      "args": [
-        "publish",
-        "WindowMagic.SystrayShell",
-        "--configuration", "Release",
-        "--runtime", "win-x64",
-        "--self-contained", "false",
-        "--output", "./publish/win-x64-fd"
-      ],
-      "group": "build",
-      "presentation": {
-        "echo": true,
-        "reveal": "always",
-        "focus": false,
-        "panel": "shared"
-      }
-    }
-  ]
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "build",
+			"type": "shell",
+			"command": "dotnet",
+			"args": [
+				"build",
+				"--configuration",
+				"Debug"
+			],
+			"group": {
+				"kind": "build",
+				"isDefault": true
+			},
+			"presentation": {
+				"echo": true,
+				"reveal": "silent",
+				"focus": false,
+				"panel": "shared"
+			},
+			"problemMatcher": [
+				"$msCompile"
+			]
+		},
+		{
+			"label": "build-release",
+			"type": "shell",
+			"command": "dotnet",
+			"args": [
+				"build",
+				"--configuration",
+				"Release"
+			],
+			"group": "build",
+			"presentation": {
+				"echo": true,
+				"reveal": "silent",
+				"focus": false,
+				"panel": "shared"
+			},
+			"problemMatcher": [
+				"$msCompile"
+			]
+		},
+		{
+			"label": "clean",
+			"type": "shell",
+			"command": "dotnet",
+			"args": [
+				"clean"
+			],
+			"group": "build",
+			"presentation": {
+				"echo": true,
+				"reveal": "silent",
+				"focus": false,
+				"panel": "shared"
+			}
+		},
+		{
+			"label": "restore",
+			"type": "shell",
+			"command": "dotnet",
+			"args": [
+				"restore"
+			],
+			"group": "build",
+			"presentation": {
+				"echo": true,
+				"reveal": "silent",
+				"focus": false,
+				"panel": "shared"
+			}
+		},
+		{
+			"label": "run-systray",
+			"type": "shell",
+			"command": "dotnet",
+			"args": [
+				"run",
+				"--project",
+				"WindowMagic.SystrayShell"
+			],
+			"group": "test",
+			"presentation": {
+				"echo": true,
+				"reveal": "always",
+				"focus": true,
+				"panel": "dedicated"
+			},
+			"dependsOn": "build"
+		},
+		{
+			"label": "run-systray-verbose",
+			"type": "shell",
+			"command": "dotnet",
+			"args": [
+				"run",
+				"--project",
+				"WindowMagic.SystrayShell",
+				"--",
+				"--verbose"
+			],
+			"group": "test",
+			"presentation": {
+				"echo": true,
+				"reveal": "always",
+				"focus": true,
+				"panel": "dedicated"
+			},
+			"dependsOn": "build"
+		},
+		{
+			"label": "publish-win-x64",
+			"type": "shell",
+			"command": "dotnet",
+			"args": [
+				"publish",
+				"WindowMagic.SystrayShell",
+				"--configuration",
+				"Release",
+				"--runtime",
+				"win-x64",
+				"--self-contained",
+				"true",
+				"--output",
+				"./publish/win-x64"
+			],
+			"group": "build",
+			"presentation": {
+				"echo": true,
+				"reveal": "always",
+				"focus": false,
+				"panel": "shared"
+			}
+		},
+		{
+			"label": "publish-win-x64-framework-dependent",
+			"type": "shell",
+			"command": "dotnet",
+			"args": [
+				"publish",
+				"WindowMagic.SystrayShell",
+				"--configuration",
+				"Release",
+				"--runtime",
+				"win-x64",
+				"--self-contained",
+				"false",
+				"--output",
+				"./publish/win-x64-fd"
+			],
+			"group": "build",
+			"presentation": {
+				"echo": true,
+				"reveal": "always",
+				"focus": false,
+				"panel": "shared"
+			}
+		},
+		{
+			"label": "build-installer",
+			"type": "shell",
+			"command": "dotnet",
+			"args": [
+				"build",
+				"WindowMagic.Installer\\WindowMagic.Installer.wixproj",
+				"--configuration",
+				"Release"
+			],
+			"group": "build",
+			"presentation": {
+				"echo": true,
+				"reveal": "always",
+				"focus": false,
+				"panel": "shared"
+			},
+			"dependsOn": "publish-win-x64-framework-dependent"
+		},
+		{
+			"label": "build-and-package",
+			"type": "shell",
+			"command": "echo",
+			"args": [
+				"Build and package complete - MSI installer created at: WindowMagic.Installer\\bin\\Release\\WindowMagicSetup.msi"
+			],
+			"group": "build",
+			"presentation": {
+				"echo": true,
+				"reveal": "always",
+				"focus": false,
+				"panel": "shared"
+			},
+			"dependsOrder": "sequence",
+			"dependsOn": [
+				"publish-win-x64-framework-dependent",
+				"build-installer"
+			]
+		},
+		{
+			"label": "build (WindowMagic)",
+			"type": "shell",
+			"command": "dotnet",
+			"args": [
+				"build",
+				"--configuration",
+				"Debug"
+			],
+			"problemMatcher": [
+				"$msbuild"
+			],
+			"group": "build"
+		}
+		,
+		// Pre-build task to optionally kill running WindowMagic processes to avoid file lock build errors.
+		{
+			"label": "kill-running-windowmagic",
+			"type": "shell",
+			"command": "pwsh",
+			"args": [
+				"-NoProfile",
+				"-Command",
+				"param([string]$choice); $names=@('WindowMagic','WindowMagic.WpfShell'); $running=Get-Process -ErrorAction SilentlyContinue | Where-Object { $names -contains $_.ProcessName }; if(-not $running){ Write-Host 'No WindowMagic processes running.'; exit 0 }; Write-Host ('Detected running processes: ' + ($running | Select-Object -ExpandProperty ProcessName -Unique | ForEach-Object { $_ } | Sort-Object | Get-Unique | Out-String)); if($choice -eq 'Yes'){ foreach($p in $running){ Write-Host ('Killing ' + $p.ProcessName + ' (Id=' + $p.Id + ')'); try { Stop-Process -Id $p.Id -Force -ErrorAction Stop } catch { Write-Warning ('Failed to kill ' + $p.ProcessName + ': ' + $_) } }; Start-Sleep -Milliseconds 300 } else { Write-Host 'User chose not to kill running processes.' }",
+				"${input:killWindowMagicChoice}"
+			],
+			"presentation": {
+				"echo": true,
+				"reveal": "silent",
+				"focus": false,
+				"panel": "shared"
+			},
+			"problemMatcher": []
+		},
+		// Meta task: prompts (via input) then kills processes (if chosen) then runs normal build.
+		{
+			"label": "build-safe",
+			"dependsOrder": "sequence",
+			"dependsOn": [
+				"kill-running-windowmagic",
+				"build"
+			],
+			"command": "echo",
+			"args": [
+				"Safe build complete."
+			],
+			"group": {
+				"kind": "build",
+				"isDefault": false
+			},
+			"presentation": {
+				"echo": true,
+				"reveal": "always",
+				"focus": false,
+				"panel": "shared"
+			},
+			"problemMatcher": []
+		}
+	]
+,
+"inputs": [
+	{
+		"id": "killWindowMagicChoice",
+		"type": "pickString",
+		"description": "Kill running WindowMagic processes before build? (prevents file lock errors)",
+		"options": ["Yes", "No"],
+		"default": "Yes"
+	}
+]
 }

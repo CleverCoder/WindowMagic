@@ -108,7 +108,7 @@ namespace WindowMagic.Common
                     foreach (var app in displayConfig.Value.Take(5)) // Show first 5 windows
                     {
                         Log.Write("    {0}: {1} ({2}x{3}) at ({4},{5})",
-                            app.Value.ApplicationName,
+                            string.IsNullOrEmpty(app.Value.ApplicationName) ? "(no-name)" : app.Value.ApplicationName,
                             app.Key,
                             app.Value.ScreenPosition.Width,
                             app.Value.ScreenPosition.Height,
@@ -134,7 +134,7 @@ namespace WindowMagic.Common
             foreach (var savedConfig in monitorApplications.Keys)
             {
                 // Quick exact match first
-                if (savedConfig == currentConfig.Key)
+                if (NormalizeForSimilarity(savedConfig) == NormalizeForSimilarity(currentConfig.Key))
                     return savedConfig;
             }
 
@@ -144,7 +144,7 @@ namespace WindowMagic.Common
                 try
                 {
                     // Parse the saved config and compare with tolerance
-                    if (IsConfigurationSimilar(savedConfigKey, currentConfig.Key, tolerance))
+                    if (IsConfigurationSimilar(NormalizeForSimilarity(savedConfigKey), NormalizeForSimilarity(currentConfig.Key), tolerance))
                     {
                         Log.Write("Found similar display configuration: {0} matches {1} (within tolerance)", currentConfig.Key, savedConfigKey);
                         return savedConfigKey;
@@ -157,6 +157,19 @@ namespace WindowMagic.Common
             }
 
             return null; // No similar configuration found
+        }
+
+        private static string NormalizeForSimilarity(string key)
+        {
+            if (string.IsNullOrEmpty(key)) return key;
+            var sep = "||";
+            var idx = key.IndexOf(sep, StringComparison.Ordinal);
+            if (idx >= 0)
+            {
+                // Return the part after the separator which is the coordinate layout signature
+                return key.Substring(idx + sep.Length).Trim();
+            }
+            return key;
         }
 
         private static bool IsConfigurationSimilar(string savedConfig, string currentConfig, int tolerance)

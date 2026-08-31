@@ -1,0 +1,33 @@
+<Project Sdk="WixToolset.Sdk/6.0.2">
+
+  <PropertyGroup>
+    <OutputName>WindowMagicSetup</OutputName>
+    <OutputType>Package</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\WindowMagic.SystrayShell\WindowMagic.SystrayShell.csproj" />
+  </ItemGroup>
+
+  <!-- Use manual file inclusion instead of automatic harvesting for better control -->
+  <ItemGroup>
+    <Content Include="..\publish\win-x64-fd\*.exe">
+      <Link>%(Filename)%(Extension)</Link>
+    </Content>
+    <Content Include="..\publish\win-x64-fd\*.dll" Exclude="..\publish\win-x64-fd\**\*.resources.dll">
+      <Link>%(Filename)%(Extension)</Link>
+    </Content>
+    <Content Include="..\publish\win-x64-fd\*.json">
+      <Link>%(Filename)%(Extension)</Link>
+    </Content>
+    <Content Include="..\publish\win-x64-fd\*.config">
+      <Link>%(Filename)%(Extension)</Link>
+    </Content>
+    <Content Include="..\publish\win-x64-fd\*.pdb">
+      <Link>%(Filename)%(Extension)</Link>
+    </Content>
+  </ItemGroup>
+
+</Project>

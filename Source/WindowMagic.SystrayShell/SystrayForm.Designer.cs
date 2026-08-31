@@ -41,6 +41,10 @@ namespace WindowMagic.SystrayShell
             this.notifyIconMain = new System.Windows.Forms.NotifyIcon(this.components);
             this.contextMenuStripSysTray = new System.Windows.Forms.ContextMenuStrip(this.components);
             this.diagnosticsToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.launchAtStartupToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.cancelRestoreToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.restartElevatedToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.captureLayoutToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.toolStripMenuItem1 = new System.Windows.Forms.ToolStripSeparator();
             this.exitToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.contextMenuStripSysTray.SuspendLayout();
@@ -57,10 +61,14 @@ namespace WindowMagic.SystrayShell
             //
             this.contextMenuStripSysTray.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
             this.diagnosticsToolStripMenuItem,
+            this.launchAtStartupToolStripMenuItem,
+            this.captureLayoutToolStripMenuItem,
+            this.cancelRestoreToolStripMenuItem,
+            this.restartElevatedToolStripMenuItem,
             this.toolStripMenuItem1,
             this.exitToolStripMenuItem});
             this.contextMenuStripSysTray.Name = "contextMenuStripSysTray";
-            this.contextMenuStripSysTray.Size = new System.Drawing.Size(181, 80);
+            this.contextMenuStripSysTray.Size = new System.Drawing.Size(181, 120);
             //
             // diagnosticsToolStripMenuItem
             //
@@ -68,6 +76,30 @@ namespace WindowMagic.SystrayShell
             this.diagnosticsToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
             this.diagnosticsToolStripMenuItem.Text = "&View Logs";
             this.diagnosticsToolStripMenuItem.Click += new System.EventHandler(this.LogToolStripMenuItemClickHandler);
+            //
+            // launchAtStartupToolStripMenuItem
+            //
+            this.launchAtStartupToolStripMenuItem.CheckOnClick = true;
+            this.launchAtStartupToolStripMenuItem.Name = "launchAtStartupToolStripMenuItem";
+            this.launchAtStartupToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
+            this.launchAtStartupToolStripMenuItem.Text = "&Launch at Startup";
+            this.launchAtStartupToolStripMenuItem.Click += new System.EventHandler(this.LaunchAtStartupToolStripMenuItemClickHandler);
+            //
+            // cancelRestoreToolStripMenuItem
+            //
+            this.cancelRestoreToolStripMenuItem.Name = "cancelRestoreToolStripMenuItem";
+            this.cancelRestoreToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
+            this.cancelRestoreToolStripMenuItem.Text = "Cancel Restoration";
+            this.cancelRestoreToolStripMenuItem.Visible = false;
+            this.cancelRestoreToolStripMenuItem.Click += new System.EventHandler(this.CancelRestoreToolStripMenuItemClickHandler);
+            //
+            // restartElevatedToolStripMenuItem
+            //
+            this.restartElevatedToolStripMenuItem.Name = "restartElevatedToolStripMenuItem";
+            this.restartElevatedToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
+            this.restartElevatedToolStripMenuItem.Text = "Restart Elevated";
+            this.restartElevatedToolStripMenuItem.Visible = false;
+            this.restartElevatedToolStripMenuItem.Click += new System.EventHandler(this.RestartElevatedToolStripMenuItemClickHandler);
             //
             // toolStripMenuItem1
             //
@@ -103,6 +135,10 @@ namespace WindowMagic.SystrayShell
         private System.Windows.Forms.NotifyIcon notifyIconMain;
         private System.Windows.Forms.ContextMenuStrip contextMenuStripSysTray;
         private System.Windows.Forms.ToolStripMenuItem diagnosticsToolStripMenuItem;
+        private System.Windows.Forms.ToolStripMenuItem launchAtStartupToolStripMenuItem;
+    private System.Windows.Forms.ToolStripMenuItem cancelRestoreToolStripMenuItem;
+    private System.Windows.Forms.ToolStripMenuItem restartElevatedToolStripMenuItem;
+        private System.Windows.Forms.ToolStripMenuItem captureLayoutToolStripMenuItem;
         private System.Windows.Forms.ToolStripSeparator toolStripMenuItem1;
         private System.Windows.Forms.ToolStripMenuItem exitToolStripMenuItem;
     }
