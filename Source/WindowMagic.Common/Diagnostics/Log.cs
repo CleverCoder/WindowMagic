@@ -1,100 +1,188 @@
-﻿using System;
-using NLog;
-using NLog.Config;
-using NLog.Targets;
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using WindowMagic.Common.Configuration;
 
 namespace WindowMagic.Common.Diagnostics
 {
     public class Log
     {
-        static Log()
+        private static readonly object _lockObject = new object();
+        private static readonly List<string> _memoryLogs = new List<string>();
+
+        /// <summary>
+        /// Occurs when something is logged. Used by the log viewer UI.
+        /// </summary>
+        public static event Action<string> LogEvent;
+
+        /// <summary>
+        /// Gets the current log level from configuration
+        /// </summary>
+        public static WindowMagicLogLevel CurrentLogLevel => LoggingConfig.Instance.LogLevel;
+
+        /// <summary>
+        /// Gets whether logging is enabled (not OFF)
+        /// </summary>
+        public static bool LoggingEnabled => LoggingConfig.Instance.IsLoggingEnabled;
+
+        /// <summary>
+        /// Determines if a log level should be written based on current configuration
+        /// </summary>
+        private static bool ShouldLog(WindowMagicLogLevel level)
         {
-            var config = new LoggingConfiguration();
-
-            // Step 2. Create targets and add them to the configuration 
-            var consoleTarget = new ColoredConsoleTarget();
-            config.AddTarget("console", consoleTarget);
-
-            var fileTarget = new FileTarget();
-            config.AddTarget("file", fileTarget);
-
-            // Step 3. Set target properties 
-            consoleTarget.Layout = @"${date:format=HH\\:mm\\:ss} ${logger} ${message}";
-            fileTarget.FileName = "${basedir}/PersistentWindows.Log";
-            fileTarget.Layout = "${date:format=HH\\:mm\\:ss} ${logger} ${message}";
-
-            // Step 4. Define rules
-            var rule1 = new LoggingRule("*", LogLevel.Trace, consoleTarget);
-            config.LoggingRules.Add(rule1);
-
-            var rule2 = new LoggingRule("*", LogLevel.Trace, fileTarget);
-            config.LoggingRules.Add(rule2);
-
-            // Step 5. Activate the configuration
-            LogManager.Configuration = config;
+            return LoggingConfig.Instance.IsLoggingEnabled && level <= CurrentLogLevel;
         }
 
         /// <summary>
-        /// Occurs when something is logged. STATIC EVENT!
+        /// Write an INFO level log message
         /// </summary>
-        public static event Action<LogLevel, string> LogEvent;
-
-        private static Logger _logger; 
-        private static Logger Logger
+        public static void Info(string format, params object[] args)
         {
-            get
+            WriteWithLevel(WindowMagicLogLevel.Info, format, args);
+        }
+
+        /// <summary>
+        /// Write a DEBUG level log message
+        /// </summary>
+        public static void Debug(string format, params object[] args)
+        {
+            WriteWithLevel(WindowMagicLogLevel.Debug, format, args);
+        }
+
+        /// <summary>
+        /// Write a log message at the specified level
+        /// </summary>
+        private static void WriteWithLevel(WindowMagicLogLevel level, string format, params object[] args)
+        {
+            if (!ShouldLog(level))
+                return;
+
+            try
             {
-                if(_logger == null)
+                var message = Format(format, args);
+                var levelPrefix = level == WindowMagicLogLevel.Debug ? "[DEBUG] " : "";
+                var timestampedMessage = $"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} {levelPrefix}{message}";
+                
+                lock (_lockObject)
                 {
-                    _logger = LogManager.GetLogger("Logger");
+                    var config = LoggingConfig.Instance;
+                    
+                    // Always store in memory when logging is enabled (for UI display)
+                    if (config.IsLoggingEnabled)
+                    {
+                        _memoryLogs.Add(timestampedMessage);
+                        
+                        // Keep memory logs within limits
+                        if (_memoryLogs.Count > config.MaxInMemoryLogEntries)
+                        {
+                            _memoryLogs.RemoveAt(0);
+                        }
+                    }
+
+                    // Always raise the event for the UI when logging is enabled
+                    if (config.IsLoggingEnabled)
+                    {
+                        LogEvent?.Invoke(timestampedMessage);
+                    }
+
+                    // Write to debug console if enabled (VSCode Debug Console)
+                    if (config.EnableDebugConsoleLogging)
+                    {
+                        System.Diagnostics.Debug.WriteLine(timestampedMessage);
+                    }
+
+                    // Write to file if enabled
+                    if (config.EnableFileLogging)
+                    {
+                        WriteToFile(timestampedMessage);
+                    }
                 }
-                return _logger;
+            }
+            catch
+            {
+                // Ignore logging errors - don't want to crash the app due to logging issues
             }
         }
 
-        private static void RaiseLogEvent(LogLevel level, string message)
+        /// <summary>
+        /// Gets all log messages stored in memory since startup
+        /// </summary>
+        public static IReadOnlyList<string> GetMemoryLogs()
         {
-            // could, should, would write a new logging target but this is brute force faster
-            LogEvent?.Invoke(level, message);
+            lock (_lockObject)
+            {
+                return _memoryLogs.AsReadOnly();
+            }
         }
 
-        public static void Trace(string format, params object[] args)
+        /// <summary>
+        /// Clear all log messages from memory
+        /// </summary>
+        public static void ClearMemoryLogs()
         {
-#if DEBUG
-            var message = Format(format, args);
-            Logger.Trace(message);
-            RaiseLogEvent(LogLevel.Trace, message);
-#endif
+            lock (_lockObject)
+            {
+                _memoryLogs.Clear();
+            }
         }
 
-        public static void Info(string format, params object[] args)
+        private static bool IsDebugBuild()
         {
 #if DEBUG
-            var message = Format(format, args);
-            Logger.Info(message);
-            RaiseLogEvent(LogLevel.Info, message);
-#endif
-        }
-
-        public static void Error(string format, params object[] args)
-        {
-#if DEBUG
-            var message = Format(format, args);
-            Logger.Error(message);
-            RaiseLogEvent(LogLevel.Error, message);
+            return true;
+#else
+            return false;
 #endif
         }
 
         /// <summary>
-        /// Since string.Format doesn't like args being null or having no entries.
+        /// Gets whether file logging is currently enabled
         /// </summary>
-        /// <param name="format">The format.</param>
-        /// <param name="args">The args.</param>
-        /// <returns></returns>
+        public static bool FileLoggingEnabled => LoggingConfig.Instance.EnableFileLogging;
+
+        /// <summary>
+        /// Write a log message (defaults to INFO level for backwards compatibility)
+        /// </summary>
+        public static void Write(string format, params object[] args)
+        {
+            WriteWithLevel(WindowMagicLogLevel.Info, format, args);
+        }
+
+        private static void WriteToFile(string message)
+        {
+            try
+            {
+                var logDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "logs");
+                if (!Directory.Exists(logDir))
+                {
+                    Directory.CreateDirectory(logDir);
+                }
+
+                var logFile = Path.Combine(logDir, $"WindowMagic-{DateTime.Now:yyyy-MM-dd}.log");
+                // Message is already timestamped, just add newline
+                File.AppendAllText(logFile, $"{message}{Environment.NewLine}");
+            }
+            catch
+            {
+                // Ignore file write errors
+            }
+        }
+
         private static string Format(string format, params object[] args)
         {
-            var message = args == null || args.Length == 0 ? format : string.Format(format, args);
-            return $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}] {message}";
+            return args == null || args.Length == 0 ? format : string.Format(format, args);
+        }
+
+        /// <summary>
+        /// Gets the current number of log entries in memory
+        /// </summary>
+        public static int GetMemoryLogCount()
+        {
+            lock (_lockObject)
+            {
+                return _memoryLogs.Count;
+            }
         }
     }
 }

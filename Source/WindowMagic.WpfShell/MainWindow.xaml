@@ -3,18 +3,68 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:WindowMagic.WpfShell" xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" mc:Ignorable="d"
-        Title="MainWindow" Height="515.278" Width="453.191" 
-        Icon="/WindowMagic.WpfShell;component/Oxygen-Icons.org-Oxygen-Status-media-playlist-repeat.ico"
+        Title="WindowMagic - Log Viewer" Height="600" Width="800" MinHeight="400" MinWidth="600"
         DataContext="{Binding RelativeSource={RelativeSource Self}}"
+        WindowStartupLocation="CenterScreen"
+        WindowStyle="SingleBorderWindow"
+        AllowsTransparency="False"
+        ResizeMode="CanResize"
         >
-    <Grid Margin="0,0,0,0">
-        <Button x:Name="CaptureButton" Content="Capture Layout" HorizontalAlignment="Left" Height="19.96" Margin="10,10,0,0" VerticalAlignment="Top" Width="111.74" Click="CaptureButton_Click"/>
-        <ListBox HorizontalAlignment="Right" Height="24.92" Margin="0,8,10,0" VerticalAlignment="Top" Width="90" SelectedItem="{Binding Path=DiagnosticsModel.MaxLogLevel}">
-            <ListBoxItem>Trace</ListBoxItem>
-            <ListBoxItem>Debug</ListBoxItem>
-        </ListBox>
-        <TextBlock HorizontalAlignment="Right" Margin="0,13,105,0" TextWrapping="Wrap" VerticalAlignment="Top" Width="112.6" Text="Log Level:" TextAlignment="Right"/>
-        <Button x:Name="ClearButton" Content="Clear" HorizontalAlignment="Left" VerticalAlignment="Top" Width="75" Margin="136,10,0,0" Click="ClearButton_Click" />
-        <local:DiagnosticsView Margin="0" Width="Auto" Height="Auto" DataContext="{Binding Path=DiagnosticsModel}"/>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Top Controls -->
+        <Grid Grid.Row="0" Background="#F8F8F8" Margin="0,5,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*" MinWidth="20"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto" MinWidth="90"/>
+            </Grid.ColumnDefinitions>
+
+            <Button x:Name="ClearLogsButton" Grid.Column="0" Content="Clear Logs"
+                    Height="32" Margin="5" Padding="15,5" Click="ClearLogsButton_Click"
+                    ToolTip="Clear all log entries"/>
+
+            <Button x:Name="CopyLogsButton" Grid.Column="1" Content="Copy Logs to Clipboard"
+                    Height="32" Margin="5" Padding="15,5" Click="CopyLogsButton_Click"
+                    ToolTip="Copy all visible log entries to clipboard"/>
+
+            <!-- Spacer -->
+            <Grid Grid.Column="2"/>
+
+            <TextBlock Grid.Column="3" Text="Log Level:"
+                       VerticalAlignment="Center" Margin="5,0" FontWeight="SemiBold"/>
+
+            <ComboBox Grid.Column="4" x:Name="LogLevelComboBox"
+                      SelectedValue="{Binding CurrentLogLevel, Mode=TwoWay}"
+                      SelectedValuePath="Tag"
+                      MinWidth="80" MaxWidth="100" Height="28" Margin="5"
+                      HorizontalAlignment="Right"
+                      ToolTip="Select logging level: Off (no logs), Info (basic), Debug (detailed)">
+                <ComboBoxItem Content="Off" Tag="Off"/>
+                <ComboBoxItem Content="Info" Tag="Info"/>
+                <ComboBoxItem Content="Debug" Tag="Debug"/>
+            </ComboBox>
+        </Grid>
+
+        <!-- Log Viewer -->
+        <local:LogView x:Name="LogViewControl" Grid.Row="1" />
+
+        <!-- Status Bar -->
+        <StatusBar Grid.Row="2" Background="#F0F0F0" Height="25">
+            <StatusBarItem>
+                <TextBlock Text="{Binding StatusText}" FontSize="11"/>
+            </StatusBarItem>
+            <Separator/>
+            <StatusBarItem>
+                <TextBlock Text="WindowMagic Log Viewer" FontSize="11" Foreground="#666"/>
+            </StatusBarItem>
+        </StatusBar>
     </Grid>
 </Window>

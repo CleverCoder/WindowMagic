@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  
+  <!-- Package definition (replaces Product in v4+) -->
+  <Package Name="WindowMagic" 
+           Language="1033" 
+           Version="0.6.0.0" 
+           Manufacturer="Open Source Community" 
+           UpgradeCode="1dc59cb4-d98c-4196-97b2-86fee30c06a2">
+    
+    <!-- Summary information -->
+    <SummaryInformation Description="WindowMagic - Smart Window Layout Manager"
+                        Comments="Automatically saves and restores window positions across display configuration changes."
+                        Manufacturer="Open Source Community" />
+
+    <!-- Media definition -->
+    <Media Id="1" Cabinet="WindowMagic.cab" EmbedCab="yes" />
+
+    <!-- Properties for Add/Remove Programs -->
+    <Property Id="ARPPRODUCTICON" Value="WindowMagic.exe" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/your-org/WindowMagic" />
+    <Property Id="ARPCONTACT" Value="Open Source Contributors" />
+    <Property Id="ARPCOMMENTS" Value="Smart Window Layout Manager for Windows" />
+
+    <!-- Installation scope properties -->
+    <Property Id="MSIINSTALLPERUSER" Value="1" />
+    
+    <!-- Startup option property (defaults to enabled for convenience) -->
+    <Property Id="LAUNCH_AT_STARTUP" Value="1" />
+
+    <!-- Upgrade configuration -->
+    <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed." />
+
+    <!-- Installation properties -->
+    <Property Id="WIXUI_INSTALLDIR" Value="INSTALLFOLDER" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+    <Property Id="ARPNOREPAIR" Value="1" />
+    
+    <!-- Enable basic Windows Installer UI -->
+    <Property Id="MSIUSEREALADMINDETECTION" Value="1" />
+
+    <!-- Features -->
+    <Feature Id="ProductFeature" Title="WindowMagic">
+      <ComponentRef Id="MainExecutable" />
+      <ComponentRef Id="ApplicationShortcut" />
+      <ComponentRef Id="DesktopShortcut" />
+      <ComponentRef Id="StartupRegistry" />
+    </Feature>
+
+    <!-- Standard directories -->
+    <StandardDirectory Id="ProgramFilesFolder">
+      <Directory Id="INSTALLFOLDER" Name="WindowMagic" />
+    </StandardDirectory>
+    
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="ApplicationProgramsFolder" Name="WindowMagic"/>
+    </StandardDirectory>
+    
+    <StandardDirectory Id="DesktopFolder" />
+
+    <!-- Main application files component -->
+    <Component Id="MainExecutable" Directory="INSTALLFOLDER" Guid="12345678-1234-1234-1234-123456789012">
+      <!-- Core application files -->
+      <File Id="MainExe" Source="..\publish\win-x64-fd\WindowMagic.exe" KeyPath="yes" />
+      <File Id="CommonDll" Source="..\publish\win-x64-fd\WindowMagic.Common.dll" />
+      <File Id="WpfShellDll" Source="..\publish\win-x64-fd\WindowMagic.WpfShell.dll" />
+      <File Id="MainDll" Source="..\publish\win-x64-fd\WindowMagic.dll" />
+      
+      <!-- Configuration files -->
+      <File Id="AppSettings" Source="..\publish\win-x64-fd\appsettings.json" />
+      <File Id="RuntimeConfig" Source="..\publish\win-x64-fd\WindowMagic.runtimeconfig.json" />
+      <File Id="DepsJson" Source="..\publish\win-x64-fd\WindowMagic.deps.json" />
+      <File Id="MainConfig" Source="..\publish\win-x64-fd\WindowMagic.dll.config" />
+      <File Id="WpfConfig" Source="..\publish\win-x64-fd\WindowMagic.WpfShell.dll.config" />
+      
+      <!-- Debug symbols (PDB files) -->
+      <File Id="MainPdb" Source="..\publish\win-x64-fd\WindowMagic.pdb" />
+      <File Id="CommonPdb" Source="..\publish\win-x64-fd\WindowMagic.Common.pdb" />
+      <File Id="WpfShellPdb" Source="..\publish\win-x64-fd\WindowMagic.WpfShell.pdb" />
+      
+      <!-- Essential third-party dependencies -->
+      <File Id="NLogDll" Source="..\publish\win-x64-fd\NLog.dll" />
+      <File Id="PrismDll" Source="..\publish\win-x64-fd\Prism.dll" />
+      <File Id="PrismWpfDll" Source="..\publish\win-x64-fd\Prism.Wpf.dll" />
+      <File Id="PrismEventsDll" Source="..\publish\win-x64-fd\Prism.Events.dll" />
+      <File Id="PrismContainerAbstractionsDll" Source="..\publish\win-x64-fd\Prism.Container.Abstractions.dll" />
+      <File Id="XamlBehaviorsDll" Source="..\publish\win-x64-fd\Microsoft.Xaml.Behaviors.dll" />
+      <File Id="ValidationDll" Source="..\publish\win-x64-fd\Validation.dll" />
+      
+      <!-- P/Invoke libraries -->
+      <File Id="PInvokeKernel32Dll" Source="..\publish\win-x64-fd\PInvoke.Kernel32.dll" />
+      <File Id="PInvokeUser32Dll" Source="..\publish\win-x64-fd\PInvoke.User32.dll" />
+      <File Id="PInvokeWindowsCoreDll" Source="..\publish\win-x64-fd\PInvoke.Windows.Core.dll" />
+      <File Id="PInvokeShellScalingDll" Source="..\publish\win-x64-fd\PInvoke.Windows.ShellScalingApi.dll" />
+      
+      <!-- Microsoft Extensions (configuration, logging, DI, hosting) -->
+      <File Id="MSExtConfigDll" Source="..\publish\win-x64-fd\Microsoft.Extensions.Configuration.dll" />
+      <File Id="MSExtConfigAbsDll" Source="..\publish\win-x64-fd\Microsoft.Extensions.Configuration.Abstractions.dll" />
+      <File Id="MSExtConfigBinderDll" Source="..\publish\win-x64-fd\Microsoft.Extensions.Configuration.Binder.dll" />
+      <File Id="MSExtConfigCmdDll" Source="..\publish\win-x64-fd\Microsoft.Extensions.Configuration.CommandLine.dll" />
+      <File Id="MSExtConfigEnvDll" Source="..\publish\win-x64-fd\Microsoft.Extensions.Configuration.EnvironmentVariables.dll" />
+      <File Id="MSExtConfigFilesDll" Source="..\publish\win-x64-fd\Microsoft.Extensions.Configuration.FileExtensions.dll" />
+      <File Id="MSExtConfigJsonDll" Source="..\publish\win-x64-fd\Microsoft.Extensions.Configuration.Json.dll" />
+      <File Id="MSExtConfigUserSecretsDll" Source="..\publish\win-x64-fd\Microsoft.Extensions.Configuration.UserSecrets.dll" />
+      
+      <File Id="MSExtDIDll" Source="..\publish\win-x64-fd\Microsoft.Extensions.DependencyInjection.dll" />
+      <File Id="MSExtDIAbsDll" Source="..\publish\win-x64-fd\Microsoft.Extensions.DependencyInjection.Abstractions.dll" />
+      
+      <File Id="MSExtDiagDll" Source="..\publish\win-x64-fd\Microsoft.Extensions.Diagnostics.dll" />
+      <File Id="MSExtDiagAbsDll" Source="..\publish\win-x64-fd\Microsoft.Extensions.Diagnostics.Abstractions.dll" />
+      
+      <File Id="MSExtFileProviderAbsDll" Source="..\publish\win-x64-fd\Microsoft.Extensions.FileProviders.Abstractions.dll" />
+      <File Id="MSExtFileProviderPhysDll" Source="..\publish\win-x64-fd\Microsoft.Extensions.FileProviders.Physical.dll" />
+      <File Id="MSExtFileSystemGlobDll" Source="..\publish\win-x64-fd\Microsoft.Extensions.FileSystemGlobbing.dll" />
+      
+      <File Id="MSExtHostingDll" Source="..\publish\win-x64-fd\Microsoft.Extensions.Hosting.dll" />
+      <File Id="MSExtHostingAbsDll" Source="..\publish\win-x64-fd\Microsoft.Extensions.Hosting.Abstractions.dll" />
+      
+      <File Id="MSExtLoggingDll" Source="..\publish\win-x64-fd\Microsoft.Extensions.Logging.dll" />
+      <File Id="MSExtLoggingAbsDll" Source="..\publish\win-x64-fd\Microsoft.Extensions.Logging.Abstractions.dll" />
+      <File Id="MSExtLoggingConfigDll" Source="..\publish\win-x64-fd\Microsoft.Extensions.Logging.Configuration.dll" />
+      <File Id="MSExtLoggingConsoleDll" Source="..\publish\win-x64-fd\Microsoft.Extensions.Logging.Console.dll" />
+      <File Id="MSExtLoggingDebugDll" Source="..\publish\win-x64-fd\Microsoft.Extensions.Logging.Debug.dll" />
+      <File Id="MSExtLoggingEventLogDll" Source="..\publish\win-x64-fd\Microsoft.Extensions.Logging.EventLog.dll" />
+      <File Id="MSExtLoggingEventSrcDll" Source="..\publish\win-x64-fd\Microsoft.Extensions.Logging.EventSource.dll" />
+      
+      <File Id="MSExtOptionsDll" Source="..\publish\win-x64-fd\Microsoft.Extensions.Options.dll" />
+      <File Id="MSExtOptionsConfigDll" Source="..\publish\win-x64-fd\Microsoft.Extensions.Options.ConfigurationExtensions.dll" />
+      <File Id="MSExtPrimitivesDll" Source="..\publish\win-x64-fd\Microsoft.Extensions.Primitives.dll" />
+      
+      <!-- System libraries -->
+      <File Id="SysConfigMgrDll" Source="..\publish\win-x64-fd\System.Configuration.ConfigurationManager.dll" />
+      <File Id="SysDiagEventLogDll" Source="..\publish\win-x64-fd\System.Diagnostics.EventLog.dll" />
+    </Component>
+
+    <!-- Start Menu shortcut -->
+    <Component Id="ApplicationShortcut" Directory="ApplicationProgramsFolder">
+      <Shortcut Id="ApplicationStartMenuShortcut"
+                Name="WindowMagic"
+                Description="Smart Window Layout Manager"
+                Target="[INSTALLFOLDER]WindowMagic.exe"
+                WorkingDirectory="INSTALLFOLDER"
+                Icon="WindowMagic.exe" />
+      <RemoveFolder Id="ApplicationProgramsFolder" On="uninstall"/>
+      <RegistryValue Root="HKCU" Key="Software\WindowMagic" Name="installed" Type="integer" Value="1" KeyPath="yes"/>
+    </Component>
+
+    <!-- Desktop shortcut (optional) -->
+    <Component Id="DesktopShortcut" Directory="DesktopFolder">
+      <Shortcut Id="ApplicationDesktopShortcut"
+                Name="WindowMagic"
+                Description="Smart Window Layout Manager"
+                Target="[INSTALLFOLDER]WindowMagic.exe"
+                WorkingDirectory="INSTALLFOLDER"
+                Icon="WindowMagic.exe" />
+      <RegistryValue Root="HKCU" Key="Software\WindowMagic" Name="desktop_shortcut" Type="integer" Value="1" KeyPath="yes"/>
+    </Component>
+
+    <!-- Startup registry component -->
+    <Component Id="StartupRegistry" Directory="INSTALLFOLDER" Condition="LAUNCH_AT_STARTUP = &quot;1&quot;">
+      <RegistryValue Root="HKCU" 
+                     Key="Software\Microsoft\Windows\CurrentVersion\Run" 
+                     Name="WindowMagic" 
+                     Type="string" 
+                     Value="[INSTALLFOLDER]WindowMagic.exe" 
+                     KeyPath="yes"/>
+    </Component>
+
+    <!-- Icon definition -->
+    <Icon Id="WindowMagic.exe" SourceFile="..\publish\win-x64-fd\WindowMagic.exe" />
+
+  </Package>
+</Wix>

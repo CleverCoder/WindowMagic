@@ -14,7 +14,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WindowMagic.Common", "Windo
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WindowMagic.SystrayShell", "WindowMagic.SystrayShell\WindowMagic.SystrayShell.csproj", "{A728279C-F567-4E54-8BC6-90A66DC3EF57}"
 EndProject
-Project("{54435603-DBB4-11D2-8724-00A0C9A8B90C}") = "WindowMagicSetup", "WindowMagic.Setup\PersistentWindowsSetup.vdproj", "{08377204-0D43-4050-ACB0-CC1FAFB5E612}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "WindowMagic.Installer", "WindowMagic.Installer\WindowMagic.Installer.wixproj", "{B8E3C0B6-8F5B-4A7C-9C2D-1E4F5A6B8C9D}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Shared", "Shared", "{FFDE5EDF-B678-47DF-A815-F007AEA0A5F9}"
 	ProjectSection(SolutionItems) = preProject
@@ -53,10 +53,14 @@ Global
 		{A728279C-F567-4E54-8BC6-90A66DC3EF57}.Release|Any CPU.Build.0 = Release|Any CPU
 		{A728279C-F567-4E54-8BC6-90A66DC3EF57}.Release|x64.ActiveCfg = Release|x64
 		{A728279C-F567-4E54-8BC6-90A66DC3EF57}.Release|x64.Build.0 = Release|x64
-		{08377204-0D43-4050-ACB0-CC1FAFB5E612}.Debug|Any CPU.ActiveCfg = Debug
-		{08377204-0D43-4050-ACB0-CC1FAFB5E612}.Debug|x64.ActiveCfg = Debug
-		{08377204-0D43-4050-ACB0-CC1FAFB5E612}.Release|Any CPU.ActiveCfg = Release
-		{08377204-0D43-4050-ACB0-CC1FAFB5E612}.Release|x64.ActiveCfg = Release
+		{B8E3C0B6-8F5B-4A7C-9C2D-1E4F5A6B8C9D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B8E3C0B6-8F5B-4A7C-9C2D-1E4F5A6B8C9D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B8E3C0B6-8F5B-4A7C-9C2D-1E4F5A6B8C9D}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{B8E3C0B6-8F5B-4A7C-9C2D-1E4F5A6B8C9D}.Debug|x64.Build.0 = Debug|Any CPU
+		{B8E3C0B6-8F5B-4A7C-9C2D-1E4F5A6B8C9D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B8E3C0B6-8F5B-4A7C-9C2D-1E4F5A6B8C9D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B8E3C0B6-8F5B-4A7C-9C2D-1E4F5A6B8C9D}.Release|x64.ActiveCfg = Release|Any CPU
+		{B8E3C0B6-8F5B-4A7C-9C2D-1E4F5A6B8C9D}.Release|x64.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

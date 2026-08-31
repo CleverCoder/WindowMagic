@@ -6,3 +6,12 @@ Source/WindowMagic.Setup/Debug/
 Source/WindowMagic.Setup/Release/
 Source/UpgradeLog.htm
 *.user
+Source/**/.idea/
+Source/publish/**
+**/.vscode/**
+
+# Local scratch / build byproducts
+Source/DebugOut.txt
+*.7z
+*.csproj.new
+logs/

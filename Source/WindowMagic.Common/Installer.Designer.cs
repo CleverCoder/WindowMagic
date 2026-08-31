@@ -1,4 +1,4 @@
-﻿namespace WindowMagic.Common
+namespace WindowMagic.Common
 {
     partial class Installer
     {

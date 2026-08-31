@@ -1,0 +1,66 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Debug WindowMagic (File + Debug Console Logging)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build",
+      "program": "${workspaceFolder}/WindowMagic.SystrayShell/bin/Debug/net8.0-windows/WindowMagic.exe",
+      "args": ["--log-to-file", "--debug-console"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "stopAtEntry": false
+    },
+    {
+      "name": "Debug WindowMagic (Memory + Debug Console Logging)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build",
+      "program": "${workspaceFolder}/WindowMagic.SystrayShell/bin/Debug/net8.0-windows/WindowMagic.exe",
+      "args": ["--enable-logging", "--debug-console"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "stopAtEntry": false
+    },
+    {
+      "name": "Debug WindowMagic (Default - Debug Build Auto-Config)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build",
+      "program": "${workspaceFolder}/WindowMagic.SystrayShell/bin/Debug/net8.0-windows/WindowMagic.exe",
+      "args": [],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "stopAtEntry": false
+    },
+    {
+      "name": "Debug WindowMagic (Silent Mode)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build",
+      "program": "${workspaceFolder}/WindowMagic.SystrayShell/bin/Debug/net8.0-windows/WindowMagic.exe",
+      "args": ["--silent"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "stopAtEntry": false
+    },
+    {
+      "name": "Release WindowMagic (Default - No Logging)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build-release",
+      "program": "${workspaceFolder}/WindowMagic.SystrayShell/bin/Release/net8.0-windows/WindowMagic.exe",
+      "args": [],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "stopAtEntry": false
+    },
+    {
+      "name": "Attach to WindowMagic Process",
+      "type": "coreclr",
+      "request": "attach",
+      "processName": "WindowMagic.exe"
+    }
+  ]
+}

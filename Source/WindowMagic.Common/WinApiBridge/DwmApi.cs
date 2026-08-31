@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Runtime.InteropServices;
 
 namespace WindowMagic.Common.WinApiBridge
@@ -7,7 +7,10 @@ namespace WindowMagic.Common.WinApiBridge
     {
         [DllImport("dwmapi.dll")]
         public static extern int DwmGetWindowAttribute(IntPtr hwnd, int dwAttribute, out IntPtr pvAttribute, int cbAttribute);
-	
+
+        [DllImport("dwmapi.dll")]
+        public static extern int DwmFlush();
+
         public enum DWMWINDOWATTRIBUTE: int
         {
             DWMWA_NCRENDERING_ENABLED = 1,
@@ -25,7 +28,7 @@ namespace WindowMagic.Common.WinApiBridge
             DWMWA_CLOAK,
             DWMWA_CLOAKED,
             DWMWA_FREEZE_REPRESENTATION,
-            DWMWA_LAST             
+            DWMWA_LAST
         }
 
         [Flags]
